@@ -2,12 +2,27 @@
 
 A **self-hosted, autonomous job-hunting system**. Every night it crawls job
 sources, deduplicates what it finds, and stages everything in a private
-dashboard you can browse, filter, and tag from a phone. In later phases it
-scores every job against your CV, tailors truthful applications, and submits
-them — but **only after you approve each one**.
+dashboard you can browse, filter, and tag from a phone. It scores each open,
+non-duplicate job against your CV and drafts tailored application material.
+**Nothing is ever submitted automatically** — automated submission is a planned
+phase, and by design every application waits for an explicit human decision.
 
 Everything runs on your own machine in Docker. No data leaves your network
 except the crawls themselves and optional Telegram notifications.
+
+## Architecture at a glance
+
+A **14-service Docker stack** (`docker compose config --services`): a self-hosted
+Supabase group (`db`, `auth`, `kong`, `rest`, `realtime`, `storage`, `studio`,
+`meta`), a local model runtime (`ollama`) behind a routing proxy (`litellm`),
+workflow scheduling (`n8n`), LLM observability (`langfuse` + `langfuse-db`), and
+a Python FastAPI `worker` exposing the task surface.
+
+Data flow, once per night: **collect** (three independent source pipelines) →
+**deduplicate** (URL canonicalization, then fuzzy cross-source resolution) →
+**embed + score** (bge-m3 against a CV-derived profile) → **draft** (application
+kit for approved jobs) → **stage for review**. Every table carries `user_id` with
+row-level security.
 
 ## Current status
 
@@ -16,12 +31,20 @@ except the crawls themselves and optional Telegram notifications.
 | **0 — Foundations** | Docker stack, Supabase (self-hosted), schema + RLS, LLM routing, notifications | ✅ Built & verified |
 | **1 — Sourcing + dashboard** | Nightly crawl (ATS APIs, Indeed/LinkedIn, Job Bank RSS), 2-layer dedup, browse/tag dashboard | ✅ Built & verified (soak test pending) |
 | **2 — Profile + scoring** | CV upload → structured profile → embedding match score per job | ✅ Machinery built & E2E-verified — upload your CV, then run `extract-profile` + `score-jobs` |
-| 3 — Tailoring | Truthful CV/cover-letter tailoring via LLM | Planned |
-| 4 — Approval + submission | Swipe-approval queue, controlled auto-submit with proof | Planned |
+| **3 — Tailoring** | CV/cover-letter tailoring via LLM, behind a mandatory review gate | ✅ Implemented (`workers/jobpilot_worker/tailor.py`) — generates application kits locally; not deployed |
+| 4 — Approval + submission | Swipe-approval queue, controlled auto-submit with proof | Planned — **no submission engine exists today** |
 | 5+ — Tracking, outreach, analytics | Gmail classification, contact drafts, closed-loop metrics | Planned |
 
-First live crawl: **1,782 jobs** from 49 company boards + aggregators,
-cross-source duplicate rate 0.34% (criterion: <2%).
+First live crawl, as recorded at the time: **1,782 jobs** from 49 company boards
+and aggregators, with a run-reported duplicate rate of 0.34% (criterion: <2%).
+Note that `duplicates_pct` is duplicates marked during a run over open jobs — it
+is a throughput figure, not a manually validated residual-error rate, and the
+original crawl output is not preserved in this repository.
+
+> **Development note.** This project was built with substantial AI coding
+> assistance; the commit history reflects that. The design decisions, component
+> selection, infrastructure configuration, and day-to-day operation and
+> troubleshooting are the author's own.
 
 ## How sourcing works (where the jobs come from)
 
