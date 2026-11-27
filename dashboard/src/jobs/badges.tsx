@@ -21,6 +21,11 @@ export function SourceBadge({ job }: { job: Job }) {
           manual
         </Badge>
       )}
+      {job.closed_at && (
+        <Badge size="xs" variant="transparent" style={{ ...PILL, color: 'var(--jp-ink-tertiary)' }}>
+          closed
+        </Badge>
+      )}
       {job.is_ghost_suspect && (
         <Badge size="xs" variant="transparent" style={{ ...PILL, color: 'var(--jp-ink-tertiary)' }}>
           ghost?

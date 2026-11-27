@@ -4,6 +4,7 @@ import {
   AppShell, Button, Container, Group, SegmentedControl, Stack, Tabs, Text, Title,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
+import { useQueryClient } from '@tanstack/react-query'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Login } from './auth/Login'
 import { InsightsPage } from './insights/InsightsPage'
@@ -20,6 +21,7 @@ const DEFAULT_FILTERS: JobFilterState = {
   sources: [],
   search: '',
   hideDuplicates: true,
+  hideClosed: true,
 }
 
 const PAGES = ['jobs', 'insights', 'profile'] as const
@@ -74,15 +76,24 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(false)
   const [page, navigate] = usePage()
+  const queryClient = useQueryClient()
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setReady(true)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setSession(data.session))
+      // a failed session check must fall through to the login screen, not
+      // leave the app rendering nothing forever
+      .catch(() => setSession(null))
+      .finally(() => setReady(true))
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
   }, [])
+
+  const signOut = async () => {
+    await supabase.auth.signOut()
+    queryClient.clear() // don't keep the previous session's jobs/CV data in memory
+  }
 
   if (!ready) return null
   if (!session) return <Login />
@@ -120,7 +131,7 @@ export default function App() {
               </Tabs.List>
             </Tabs>
           </Group>
-          <Button size="xs" variant="subtle" color="gray" onClick={() => supabase.auth.signOut()}>
+          <Button size="xs" variant="subtle" color="gray" onClick={() => void signOut()}>
             Sign out
           </Button>
         </Group>

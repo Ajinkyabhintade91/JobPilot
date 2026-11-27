@@ -43,6 +43,11 @@ export function JobFilters({
         checked={filters.hideDuplicates}
         onChange={(e) => onChange({ ...filters, hideDuplicates: e.currentTarget.checked })}
       />
+      <Switch
+        label="Hide closed"
+        checked={filters.hideClosed}
+        onChange={(e) => onChange({ ...filters, hideClosed: e.currentTarget.checked })}
+      />
     </Group>
   )
 }

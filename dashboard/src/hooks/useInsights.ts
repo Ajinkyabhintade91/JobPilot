@@ -7,6 +7,7 @@ export interface JobStat {
   match_score: number | null
   source: string | null
   first_seen_at: string | null
+  closed_at: string | null
 }
 
 const PAGE = 1000
@@ -23,7 +24,7 @@ export function useJobStats() {
       for (let i = 0; i < MAX_PAGES; i++) {
         const { data, error } = await supabase
           .from('jobs')
-          .select('status,match_score,source,first_seen_at')
+          .select('status,match_score,source,first_seen_at,closed_at')
           .is('duplicate_of', null)
           .order('first_seen_at', { ascending: false })
           .range(i * PAGE, (i + 1) * PAGE - 1)

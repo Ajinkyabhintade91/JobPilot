@@ -46,24 +46,38 @@ export function useUploadCv() {
       const key = `master_cv_${Date.now()}.${ext}`
       const { error: storageError } = await supabase.storage.from(BUCKET).upload(key, file)
       if (storageError) throw new Error(storageError.message)
-      // one active master CV at a time; the worker picks the newest active row
-      await supabase.from('documents').update({ is_active: false }).like('kind', 'master_cv%')
-      const { error: docError } = await supabase
+      // insert the new active row BEFORE deactivating the others: the old
+      // order left zero active CVs if the insert failed
+      const { data: created, error: docError } = await supabase
         .from('documents')
         .insert({ kind, storage_path: `${BUCKET}/${key}`, is_active: true })
+        .select('id')
+        .single()
       if (docError) throw new Error(docError.message)
+      await deactivateOtherCvs(created.id)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['documents'] }),
   })
+}
+
+// one active master CV at a time; the worker picks the newest active row
+async function deactivateOtherCvs(keepId: string): Promise<void> {
+  const { error } = await supabase
+    .from('documents')
+    .update({ is_active: false })
+    .like('kind', 'master_cv%')
+    .neq('id', keepId)
+  if (error) throw new Error(`Couldn't deactivate the previous CV: ${error.message}`)
 }
 
 export function useActivateCv() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      await supabase.from('documents').update({ is_active: false }).like('kind', 'master_cv%')
+      // activate first, then deactivate the rest — never a moment with none
       const { error } = await supabase.from('documents').update({ is_active: true }).eq('id', id)
       if (error) throw error
+      await deactivateOtherCvs(id)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['documents'] }),
   })

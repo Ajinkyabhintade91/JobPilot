@@ -38,7 +38,7 @@ export function ProfilePage() {
       </Panel>
       <Panel
         title="Job preferences"
-        description="Settings the nightly pipeline reads on every run."
+        description="Search queries, feeds and auto-approval drive the nightly pipeline."
       >
         <PreferencesForm />
       </Panel>

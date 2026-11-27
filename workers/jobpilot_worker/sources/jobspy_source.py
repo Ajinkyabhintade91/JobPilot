@@ -12,6 +12,64 @@ PRIMARY_SITES = ["indeed"]
 BEST_EFFORT_SITES = ["linkedin", "glassdoor"]
 
 
+def _missing(value) -> bool:
+    """None, NaN and NaT. JobSpy concatenates one DataFrame per job, so any
+    field some jobs lack arrives as NaN — which is truthy, stringifies to
+    "nan", and is not valid JSON (Postgres jsonb rejects it)."""
+    if value is None:
+        return True
+    try:
+        return bool(value != value)  # NaN/NaT are the only values != themselves
+    except (TypeError, ValueError):
+        return False
+
+
+def _text(value) -> str:
+    return "" if _missing(value) else str(value)
+
+
+def _number(value) -> float | None:
+    if _missing(value):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def row_to_job(row: dict, query: dict) -> NormalizedJob | None:
+    """One JobSpy result row -> NormalizedJob; None when it has no URL.
+    Pure (no pandas import) so the NaN handling is unit-testable."""
+    url = _text(row.get("job_url"))
+    if not url:
+        return None
+    posted = None
+    if not _missing(row.get("date_posted")):
+        try:
+            posted = datetime.fromisoformat(str(row["date_posted"]))
+            if posted.tzinfo is None:
+                posted = posted.replace(tzinfo=UTC)
+        except ValueError:
+            posted = None
+    is_remote = row.get("is_remote")
+    return NormalizedJob(
+        source=_text(row.get("site")).lower() or "indeed",
+        external_id=_text(row.get("id")) or url,
+        url=url,
+        title=_text(row.get("title")),
+        location=_text(row.get("location")),
+        description=_text(row.get("description")),
+        posted_at=posted,
+        raw={
+            "company": _text(row.get("company")),
+            "role_family": query.get("role_family", ""),
+            "is_remote": False if _missing(is_remote) else bool(is_remote),
+            "min_amount": _number(row.get("min_amount")),
+            "max_amount": _number(row.get("max_amount")),
+        },
+    )
+
+
 def _scrape(sites: list[str], query: dict, results_wanted: int) -> list[NormalizedJob]:
     # imported lazily: jobspy drags in pandas; keep worker cold-start fast
     from jobspy import scrape_jobs
@@ -24,35 +82,8 @@ def _scrape(sites: list[str], query: dict, results_wanted: int) -> list[Normaliz
         hours_old=72,
         country_indeed="canada",
     )
-    jobs = []
-    for _, row in df.iterrows():
-        url = row.get("job_url") or ""
-        if not url:
-            continue
-        posted = None
-        if row.get("date_posted"):
-            try:
-                posted = datetime.fromisoformat(str(row["date_posted"])).replace(tzinfo=UTC)
-            except ValueError:
-                posted = None
-        site = str(row.get("site", "")).lower() or "indeed"
-        jobs.append(NormalizedJob(
-            source=site,
-            external_id=str(row.get("id", "")) or url,
-            url=url,
-            title=str(row.get("title", "") or ""),
-            location=str(row.get("location", "") or ""),
-            description=str(row.get("description", "") or ""),
-            posted_at=posted,
-            raw={
-                "company": str(row.get("company", "") or ""),
-                "role_family": query.get("role_family", ""),
-                "is_remote": bool(row.get("is_remote", False)),
-                "min_amount": row.get("min_amount"),
-                "max_amount": row.get("max_amount"),
-            },
-        ))
-    return jobs
+    jobs = (row_to_job(row, query) for row in df.to_dict(orient="records"))
+    return [j for j in jobs if j is not None]
 
 
 def poll_jobspy() -> dict:

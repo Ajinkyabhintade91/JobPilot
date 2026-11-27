@@ -14,7 +14,7 @@ function Kpi({ label, value, accent }: { label: string; value: number; accent?: 
   return (
     <div className="jp-panel jp-panel--pad">
       <Text size="xs" c="dimmed">{label}</Text>
-      <Text fz={28} fw={600} style={accent ? { color: '#4cc764' } : undefined}>
+      <Text fz={28} fw={600} style={accent ? { color: 'var(--jp-success-ink)' } : undefined}>
         {value.toLocaleString()}
       </Text>
     </div>
@@ -114,7 +114,7 @@ function RunsTable({ runs }: { runs: PipelineRun[] }) {
                 <Text
                   size="sm"
                   fw={500}
-                  style={{ color: run.status === 'success' ? '#4cc764' : run.status === 'partial' ? 'var(--jp-ink-muted)' : 'var(--mantine-color-red-5)' }}
+                  style={{ color: run.status === 'success' ? 'var(--jp-success-ink)' : run.status === 'partial' ? 'var(--jp-ink-muted)' : 'var(--mantine-color-red-5)' }}
                 >
                   {run.status === 'success' ? '✓ ' : run.status === 'failed' ? '✗ ' : ''}{run.status}
                 </Text>
@@ -140,7 +140,10 @@ export function InsightsPage() {
   if (statsError) return <Alert color="red" role="alert">Failed to load insights: {statsError.message}</Alert>
 
   const kpis = stats ?? []
-  const strong = kpis.filter((s) => (s.match_score ?? 0) >= 70).length
+  // postings that vanished from their feed carry closed_at; they still count
+  // toward pipeline/applied totals, but not as open jobs or fresh matches
+  const open = kpis.filter((s) => s.closed_at === null)
+  const strong = open.filter((s) => (s.match_score ?? 0) >= 70).length
   const inPipeline = kpis.filter((s) => PIPELINE_STATUSES.has(s.status)).length
   const applied = kpis.filter((s) => s.status === 'applied').length
 
@@ -152,7 +155,7 @@ export function InsightsPage() {
         </SimpleGrid>
       ) : (
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
-          <Kpi label="Open jobs" value={kpis.length} />
+          <Kpi label="Open jobs" value={open.length} />
           <Kpi label="Strong matches (70+)" value={strong} accent />
           <Kpi label="In pipeline" value={inPipeline} />
           <Kpi label="Applied" value={applied} />

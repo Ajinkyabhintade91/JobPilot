@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Badge, Box, Card, Group, ScrollArea, Skeleton, Stack, Text } from '@mantine/core'
 import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd'
 import { useUpdateJob } from '../hooks/useJobs'
 import { companyName, type Job, type JobStatus } from '../lib/types'
 import { PILL } from '../lib/styles'
 import { ScoreBadge } from './badges'
+import { useLiveSelection } from '../hooks/useLiveSelection'
 import { JobDrawer } from './JobList'
 
 const INBOX_CAP = 25
@@ -119,7 +120,7 @@ function Column({ column, jobs, overflow, onSelect }: {
 }
 
 export function JobBoard({ jobs, loading }: { jobs: Job[]; loading: boolean }) {
-  const [selected, setSelected] = useState<Job | null>(null)
+  const [selected, setSelected] = useLiveSelection(jobs)
   const updateJob = useUpdateJob()
 
   const byColumn = useMemo(() => {

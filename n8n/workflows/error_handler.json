@@ -1,4 +1,5 @@
 {
+  "id": "JobPilotErrors01",
   "name": "error_handler",
   "nodes": [
     {

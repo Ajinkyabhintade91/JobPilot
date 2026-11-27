@@ -34,10 +34,13 @@ def probe_ats(candidates_csv: str, out_csv: str) -> None:
 
 
 @app.command()
-def extract_profile(cv_path: str = typer.Argument(None, help="Local CV file; omit to use the uploaded master CV")) -> None:
+def extract_profile(
+    cv_path: str = typer.Argument(None, help="Local CV file; omit to use the uploaded master CV"),
+    force: bool = typer.Option(False, help="Rebuild even if the profile already came from the active CV"),
+) -> None:
     from .profile import extract_profile as _extract
 
-    typer.echo(json.dumps(_extract(cv_path), indent=2, default=str))
+    typer.echo(json.dumps(_extract(cv_path, force=force), indent=2, default=str))
 
 
 @app.command()

@@ -60,12 +60,28 @@ def polite_pause() -> None:
     time.sleep(settings().inter_company_delay_s)
 
 
+def clean_text(value: str | None) -> str:
+    """Postgres text cannot hold NUL bytes; one in a scraped description used
+    to abort the whole company's insert transaction."""
+    return (value or "").replace("\x00", "")
+
+
+def raw_json(raw: dict) -> str:
+    # jsonb rejects the \u0000 escape too
+    return json.dumps(raw, default=str).replace("\\u0000", "")
+
+
 def upsert_jobs(jobs: list[NormalizedJob]) -> dict:
-    """Layer-1 dedup: ON CONFLICT (url_hash). Returns {"inserted": n, "updated": n}.
-    Re-seen jobs get last_seen_at refreshed and closed_at cleared (reappearance)."""
-    inserted = updated = 0
+    """Layer-1 dedup: ON CONFLICT (url_hash). Returns inserted/updated/skipped counts.
+    Re-seen jobs get last_seen_at refreshed and closed_at cleared (reappearance).
+    Jobs without a URL are skipped: they would all hash to the same url_hash
+    and silently overwrite each other."""
+    inserted = updated = skipped = 0
     with pool().connection() as conn:
         for job in jobs:
+            if not (job.url or "").strip():
+                skipped += 1
+                continue
             row = conn.execute(
                 """
                 INSERT INTO jobs (company_id, title, url, url_hash, source, description,
@@ -77,10 +93,10 @@ def upsert_jobs(jobs: list[NormalizedJob]) -> dict:
                 RETURNING (xmax = 0) AS was_inserted
                 """,
                 (
-                    job.company_id, job.title, job.url, url_hash(job.url), job.source,
-                    job.description, job.location,
+                    job.company_id, clean_text(job.title), job.url, url_hash(job.url),
+                    job.source, clean_text(job.description), clean_text(job.location),
                     "remote" if job.remote else None,
-                    job.posted_at, job.external_id, json.dumps(job.raw, default=str),
+                    job.posted_at, clean_text(job.external_id), raw_json(job.raw),
                     job.source in ("linkedin", "indeed", "glassdoor"),
                 ),
             ).fetchone()
@@ -88,7 +104,7 @@ def upsert_jobs(jobs: list[NormalizedJob]) -> dict:
                 inserted += 1
             else:
                 updated += 1
-    return {"inserted": inserted, "updated": updated}
+    return {"inserted": inserted, "updated": updated, "skipped": skipped}
 
 
 def close_missing_jobs(company_id: str, source: str, seen_hashes: list[str]) -> int:

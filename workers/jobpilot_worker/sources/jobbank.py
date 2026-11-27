@@ -4,14 +4,25 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
 import feedparser
+import httpx
 
+from ..config import settings
 from ..db import pool
 from ..runs import pipeline_run
 from .base import NormalizedJob, upsert_jobs
 
 
 def _parse_feed(url: str) -> list[NormalizedJob]:
-    feed = feedparser.parse(url)
+    # fetched with httpx, not feedparser.parse(url): feedparser has no timeout
+    # (one hung feed stalled the worker until n8n's 30-min node timeout),
+    # ignores our User-Agent, and never raises on HTTP errors
+    s = settings()
+    resp = httpx.get(url, headers={"User-Agent": s.user_agent},
+                     timeout=s.request_timeout_s, follow_redirects=True)
+    resp.raise_for_status()
+    feed = feedparser.parse(resp.content)
+    if feed.get("bozo") and not feed.entries:
+        raise ValueError(f"not a readable feed: {feed.get('bozo_exception')}")
     jobs = []
     for entry in feed.entries:
         posted = None

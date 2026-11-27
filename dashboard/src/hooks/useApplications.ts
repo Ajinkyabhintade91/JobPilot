@@ -46,19 +46,39 @@ export function useDiscardKit() {
       const { error } = await supabase.from('applications').delete().eq('id', kit.id)
       if (error) throw error
       const docIds = [kit.tailored_cv?.id, kit.cover_letter?.id].filter(Boolean) as string[]
-      if (docIds.length) await supabase.from('documents').delete().in('id', docIds)
+      if (docIds.length) {
+        const { error: docError } = await supabase.from('documents').delete().in('id', docIds)
+        if (docError) throw new Error(`Kit discarded, but its documents could not be removed: ${docError.message}`)
+      }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['application'] }),
   })
 }
 
-// The worker API is loopback-bound by design — this only succeeds in a browser
-// running on the same machine. Elsewhere the nightly run picks the job up.
-export async function generateKitsNow(): Promise<{ generated: number; attempted: number }> {
-  const resp = await fetch('http://localhost:8080/tasks/tailor-approved', { method: 'POST' })
-  if (!resp.ok) throw new Error(`worker returned ${resp.status}`)
+// The worker API is unauthenticated and loopback-bound by design, so this
+// only works from a browser on the machine running the stack (override the
+// address with VITE_WORKER_URL). Elsewhere the nightly run picks the job up.
+const WORKER_URL = (import.meta.env.VITE_WORKER_URL as string | undefined) ?? 'http://localhost:8080'
+
+export class WorkerUnreachableError extends Error {}
+
+export async function generateKitsNow(): Promise<{ generated: number; attempted: number; skipped: boolean }> {
+  let resp: Response
+  try {
+    resp = await fetch(`${WORKER_URL}/tasks/tailor-approved`, { method: 'POST' })
+  } catch {
+    throw new WorkerUnreachableError('worker unreachable from this device')
+  }
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null)
+    throw new Error(body?.detail ? String(body.detail) : `the worker returned an error (${resp.status})`)
+  }
   const run = await resp.json()
-  return { generated: run.stats?.generated ?? 0, attempted: run.stats?.attempted ?? 0 }
+  return {
+    generated: run.stats?.generated ?? 0,
+    attempted: run.stats?.attempted ?? 0,
+    skipped: Boolean(run.stats?.skipped),
+  }
 }
 
 export function downloadMarkdown(filename: string, content: string): void {
