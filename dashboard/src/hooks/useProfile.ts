@@ -25,7 +25,7 @@ export function useSettings() {
     queryFn: async (): Promise<UserSettings | null> => {
       const { data, error } = await supabase
         .from('user_profile_settings')
-        .select('user_id,search_queries,jobbank_rss_urls,countries_targeting,willing_to_relocate,daily_apply_cap,auto_approve_threshold')
+        .select('user_id,search_queries,apify_sources,jobbank_rss_urls,countries_targeting,willing_to_relocate,daily_apply_cap,auto_approve_threshold')
         .maybeSingle()
       if (error) throw error
       return data as UserSettings | null

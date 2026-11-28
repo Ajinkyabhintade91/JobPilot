@@ -64,6 +64,11 @@ Three independent pipelines feed the `jobs` table every night at 01:00:
    aggregator crawl looks for — personalize them.**
 3. **Job Bank RSS (optional)** — RSS URLs from jobbank.gc.ca searches, stored
    in `user_profile_settings.jobbank_rss_urls`.
+4. **Apify (optional)** — Indeed, LinkedIn public search and Glassdoor via
+   Apify actors, run once per search query with per-run result and cost caps.
+   Configured on the dashboard's Profile page; needs `APIFY_TOKEN`. On a VPS
+   this replaces JobSpy, whose direct scraping is blocked from datacenter IPs
+   (`JOBSPY_ENABLED=false`).
 
 **Scoring (Phase 2):** upload a CV (dashboard → *Upload CV*, or
 `cli extract-profile <path>`), and every open job gets a `match_score` 0–100:
@@ -119,6 +124,11 @@ inventory.
   browser only ever holds the anon key + the seeded user's JWT.
 
 ## Bring-up (from scratch)
+
+**Deploying to a server (Hostinger KVM 2 or any Ubuntu VPS)?** Follow
+[docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md) instead — it covers accounts,
+Telegram, Apify, hardening, HTTPS, backups and pitfalls. The steps below are
+for running locally on Windows.
 
 Prerequisites: Docker Desktop (WSL2 backend), Git, Node LTS,
 [uv](https://docs.astral.sh/uv/). Windows-first (PowerShell scripts), but the
@@ -182,7 +192,7 @@ workers/              Python worker — FastAPI task surface + Typer CLI
     sources/          greenhouse / lever / ashby / jobspy / jobbank pollers
     dedup/            URL canonicalization + fuzzy cross-source resolution
     registry/         ATS slug probing + company CSV loader
-    tests/            49 tests: parsers, normalization, dedup fixtures, tasks
+    tests/            parsers, normalization, dedup fixtures, tasks, Apify, regressions
 dashboard/            Vite + React + Mantine (mobile cards / desktop table)
 n8n/workflows/        nightly_crawl + error_handler (exported JSON, versioned)
 litellm/config.yaml   model tiers: cheap / embeddings / strong
@@ -209,7 +219,7 @@ These hold across all phases:
 ## Development
 
 ```powershell
-cd workers && uv run pytest          # 49 tests
+cd workers && uv run pytest          # full worker suite
 cd dashboard && npx tsc --noEmit     # typecheck
 ```
 

@@ -1,7 +1,7 @@
 import { Group, MultiSelect, Switch, TextInput } from '@mantine/core'
 import { JOB_STATUSES, type JobFilterState, type JobStatus } from '../lib/types'
 
-const SOURCES = ['greenhouse', 'lever', 'ashby', 'indeed', 'linkedin', 'glassdoor', 'jobbank', 'manual']
+const SOURCES = ['greenhouse', 'lever', 'ashby', 'indeed', 'linkedin', 'glassdoor', 'jobbank', 'apify', 'manual']
 
 export function JobFilters({
   filters,

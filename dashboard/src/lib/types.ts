@@ -80,9 +80,21 @@ export interface SearchQuery {
   location?: string
 }
 
+// one Apify actor run per search query each night — see apify_source.py
+export interface ApifySource {
+  name: string
+  actor: string // "username~actor-name"
+  label: 'indeed' | 'linkedin' | 'glassdoor' | 'apify'
+  enabled: boolean
+  max_items: number
+  max_charge_usd: number
+  input: Record<string, unknown> // "{keywords}" / "{location}" are filled per query
+}
+
 export interface UserSettings {
   user_id: string
   search_queries: SearchQuery[]
+  apify_sources: ApifySource[]
   jobbank_rss_urls: string[]
   countries_targeting: string[] | null
   willing_to_relocate: boolean | null

@@ -87,6 +87,14 @@ def _scrape(sites: list[str], query: dict, results_wanted: int) -> list[Normaliz
 
 
 def poll_jobspy() -> dict:
+    from ..config import settings
+
+    if not settings().jobspy_enabled:
+        # JOBSPY_ENABLED=false (VPS deploys): aggregators come from Apify instead
+        with pipeline_run("sourcing") as run:
+            run.stats.update(attempted=0, inserted=0, updated=0, skipped=True,
+                             reason="JOBSPY_ENABLED=false")
+        return run.result  # type: ignore[attr-defined]
     with pipeline_run("sourcing") as run:
         with pool().connection() as conn:
             row = conn.execute(

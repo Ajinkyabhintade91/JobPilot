@@ -4,9 +4,12 @@ import {
 } from '@mantine/core'
 import { useSaveSettings, useSettings } from '../hooks/useProfile'
 import type { SearchQuery, UserSettings } from '../lib/types'
+import { ApifySourcesEditor } from './ApifySourcesEditor'
+import { fromApifyForm, toApifyForm, type ApifySourceForm } from './apifyForm'
 
 interface FormState {
   search_queries: SearchQuery[]
+  apify_sources: ApifySourceForm[]
   jobbank_rss_urls: string[]
   countries_targeting: string[]
   willing_to_relocate: boolean
@@ -17,6 +20,7 @@ interface FormState {
 function toForm(s: UserSettings | null): FormState {
   return {
     search_queries: s?.search_queries ?? [],
+    apify_sources: (s?.apify_sources ?? []).map(toApifyForm),
     jobbank_rss_urls: s?.jobbank_rss_urls ?? [],
     countries_targeting: s?.countries_targeting ?? [],
     willing_to_relocate: s?.willing_to_relocate ?? false,
@@ -101,6 +105,7 @@ export function PreferencesForm() {
   const save = useSaveSettings()
   const [form, setForm] = useState<FormState | null>(null)
   const [saved, setSaved] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
   // hydrate once per fetched snapshot; local edits win until saved
   useEffect(() => {
@@ -114,15 +119,24 @@ export function PreferencesForm() {
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setSaved(false)
+    setFormError(null)
     setForm((f) => (f ? { ...f, [key]: value } : f))
   }
 
   const dirty = JSON.stringify(form) !== JSON.stringify(toForm(settings ?? null))
 
   const submit = () => {
+    let apifySources
+    try {
+      apifySources = form.apify_sources.map(fromApifyForm)
+    } catch (e) {
+      setFormError((e as Error).message)
+      return
+    }
     save.mutate(
       {
         search_queries: form.search_queries.filter((q) => q.keywords.trim()),
+        apify_sources: apifySources,
         jobbank_rss_urls: form.jobbank_rss_urls,
         countries_targeting: form.countries_targeting,
         willing_to_relocate: form.willing_to_relocate,
@@ -139,6 +153,10 @@ export function PreferencesForm() {
       <SearchQueryEditor
         queries={form.search_queries}
         onChange={(q) => set('search_queries', q)}
+      />
+      <ApifySourcesEditor
+        sources={form.apify_sources}
+        onChange={(s) => set('apify_sources', s)}
       />
       <TagsInput
         label="Job Bank RSS feeds"
@@ -181,6 +199,7 @@ export function PreferencesForm() {
         onChange={(v) => set('daily_apply_cap', v)}
         maw={340}
       />
+      {formError && <Alert color="red" role="alert">{formError}</Alert>}
       {save.isError && <Alert color="red" role="alert">{(save.error as Error).message}</Alert>}
       <Group gap="sm">
         <Button onClick={submit} loading={save.isPending} disabled={!dirty}>

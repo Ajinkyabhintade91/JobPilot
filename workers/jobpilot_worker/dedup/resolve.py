@@ -17,7 +17,7 @@ from ..runs import pipeline_run
 SOURCE_PRIORITY = {
     "greenhouse": 0, "lever": 0, "ashby": 0, "ats_api": 0,
     "jobbank": 1, "indeed": 2, "glassdoor": 3, "linkedin": 4,
-    "jobspy": 2, "crawl4ai": 1, "manual": 0,
+    "jobspy": 2, "crawl4ai": 1, "manual": 0, "apify": 3,
 }
 TITLE_THRESHOLD = 90
 COMPANY_THRESHOLD = 95
@@ -138,7 +138,7 @@ def run_dedup() -> dict:
             cur = conn.execute(
                 """
                 UPDATE jobs SET manual_apply_only = true
-                 WHERE source IN ('linkedin','indeed','glassdoor')
+                 WHERE source IN ('linkedin','indeed','glassdoor','apify')
                    AND duplicate_of IS NULL AND manual_apply_only = false
                 """
             )

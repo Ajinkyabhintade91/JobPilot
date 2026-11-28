@@ -116,8 +116,12 @@ services:
       SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       USER_AGENT: ${USER_AGENT:-JobPilot/0.1 (personal job search)}
       # dashboard origin(s) allowed to call this API directly; override in
-      # prod (see docs/DEPLOY_HOSTINGER.md) to the real dashboard domain
+      # prod (see docs/SETUP_GUIDE.md) to the real dashboard domain
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      # Apify sourcing (token stays server-side) and the JobSpy switch
+      APIFY_TOKEN: ${APIFY_TOKEN:-}
+      APIFY_MAX_RUNS: ${APIFY_MAX_RUNS:-12}
+      JOBSPY_ENABLED: ${JOBSPY_ENABLED:-true}
 
 volumes:
   ollama-data:

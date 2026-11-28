@@ -34,6 +34,11 @@ class FetchError(Exception):
     pass
 
 
+# discovery-only sources: their rows are apply-by-hand unless dedup finds the
+# same job on an ATS board (see dedup/resolve.py)
+AGGREGATOR_SOURCES = ("linkedin", "indeed", "glassdoor", "apify")
+
+
 @retry(
     retry=retry_if_exception_type((httpx.TimeoutException, FetchError)),
     stop=stop_after_attempt(3),
@@ -97,7 +102,7 @@ def upsert_jobs(jobs: list[NormalizedJob]) -> dict:
                     job.source, clean_text(job.description), clean_text(job.location),
                     "remote" if job.remote else None,
                     job.posted_at, clean_text(job.external_id), raw_json(job.raw),
-                    job.source in ("linkedin", "indeed", "glassdoor"),
+                    job.source in AGGREGATOR_SOURCES,
                 ),
             ).fetchone()
             if row[0]:

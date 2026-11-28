@@ -5,6 +5,7 @@ from .dedup.resolve import run_dedup
 from .profile import extract_profile
 from .runs import pipeline_run
 from .scoring import embed_jobs, score_jobs
+from .sources.apify_source import poll_apify
 from .sources.ats import poll_ats
 from .sources.jobbank import poll_jobbank
 from .tailor import tailor_approved
@@ -27,6 +28,7 @@ TASKS["smoke"] = smoke
 TASKS["poll-ats"] = poll_ats
 TASKS["jobbank"] = poll_jobbank
 TASKS["jobspy"] = _poll_jobspy
+TASKS["apify"] = poll_apify
 TASKS["dedup"] = run_dedup
 TASKS["extract-profile"] = extract_profile
 TASKS["embed-jobs"] = embed_jobs

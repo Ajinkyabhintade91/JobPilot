@@ -68,6 +68,18 @@
     {
       "parameters": {
         "method": "POST",
+        "url": "={{ $env.WORKER_URL }}/tasks/apify",
+        "options": { "timeout": 3600000 }
+      },
+      "name": "Apify (non-fatal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 160],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
         "url": "={{ $env.WORKER_URL }}/tasks/dedup",
         "options": { "timeout": 1800000 }
       },
@@ -125,7 +137,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// One line per step with its real outcome. Non-fatal steps continue on\n// error, so without this the digest said 'done' even when scoring or\n// tailoring had failed.\nconst steps = [\n  ['Poll ATS', 'Poll ATS'],\n  ['Job Bank', 'Job Bank RSS'],\n  ['JobSpy', 'JobSpy (non-fatal)'],\n  ['Dedup', 'Dedup'],\n  ['Profile', 'Refresh profile (non-fatal)'],\n  ['Embed', 'Embed jobs'],\n  ['Score', 'Score jobs (non-fatal)'],\n  ['Tailor', 'Tailor approved (non-fatal)'],\n];\nconst lines = [];\nlet failed = 0;\nlet warned = 0;\nfor (const [label, node] of steps) {\n  let j;\n  try { j = $(node).first().json || {}; } catch (e) { j = { error: { message: 'did not run' } }; }\n  const s = j.stats || {};\n  const status = j.status || 'failed';\n  let detail = '';\n  if (status === 'failed' || !j.status) {\n    const err = j.error && (j.error.message || j.error);\n    detail = String(err || j.error || 'request failed').slice(0, 140);\n  } else if (['Poll ATS', 'Job Bank', 'JobSpy'].includes(label)) {\n    detail = '+' + (s.inserted || 0) + ' new, ' + (s.updated || 0) + ' seen again';\n  } else if (label === 'Dedup') {\n    detail = (s.duplicates_marked || 0) + ' dupes (' + (s.duplicates_pct || 0) + '%), ' + (s.manual_apply_flagged || 0) + ' manual-apply';\n  } else if (label === 'Profile') {\n    detail = s.skipped ? 'unchanged' : 'rebuilt from new CV';\n  } else if (label === 'Embed') {\n    detail = (s.embedded || 0) + ' embedded';\n  } else if (label === 'Score') {\n    detail = (s.scored || 0) + ' scored, ' + (s.auto_approved || 0) + ' auto-approved';\n  } else if (label === 'Tailor') {\n    detail = s.skipped ? 'skipped (another run active)' : (s.generated || 0) + '/' + (s.attempted || 0) + ' kits';\n  }\n  if (status === 'failed' || !j.status) failed++;\n  else if (status !== 'success') warned++;\n  const icon = (status === 'success') ? '✅' : (status === 'partial' ? '⚠️' : '❌');\n  lines.push(icon + ' ' + label + ': ' + detail);\n}\nconst head = failed ? ('JobPilot nightly: ' + failed + ' step(s) FAILED')\n  : warned ? ('JobPilot nightly: done, ' + warned + ' partial')\n  : 'JobPilot nightly: all steps green';\nreturn [{ json: { text: [head].concat(lines).join('\\n'), failed: failed } }];"
+        "jsCode": "// One line per step with its real outcome. Non-fatal steps continue on\n// error, so without this the digest said 'done' even when scoring or\n// tailoring had failed.\nconst steps = [\n  ['Poll ATS', 'Poll ATS'],\n  ['Job Bank', 'Job Bank RSS'],\n  ['JobSpy', 'JobSpy (non-fatal)'],\n  ['Apify', 'Apify (non-fatal)'],\n  ['Dedup', 'Dedup'],\n  ['Profile', 'Refresh profile (non-fatal)'],\n  ['Embed', 'Embed jobs'],\n  ['Score', 'Score jobs (non-fatal)'],\n  ['Tailor', 'Tailor approved (non-fatal)'],\n];\nconst lines = [];\nlet failed = 0;\nlet warned = 0;\nfor (const [label, node] of steps) {\n  let j;\n  try { j = $(node).first().json || {}; } catch (e) { j = { error: { message: 'did not run' } }; }\n  const s = j.stats || {};\n  const status = j.status || 'failed';\n  let detail = '';\n  if (status === 'failed' || !j.status) {\n    const err = j.error && (j.error.message || j.error);\n    detail = String(err || j.error || 'request failed').slice(0, 140);\n  } else if (s.skipped && label !== 'Profile' && label !== 'Tailor') {\n    detail = 'skipped (' + (s.reason || 'not configured') + ')';\n  } else if (['Poll ATS', 'Job Bank', 'JobSpy', 'Apify'].includes(label)) {\n    detail = '+' + (s.inserted || 0) + ' new, ' + (s.updated || 0) + ' seen again' + (label === 'Apify' ? ' (' + (s.runs || 0) + ' actor runs)' : '');\n  } else if (label === 'Dedup') {\n    detail = (s.duplicates_marked || 0) + ' dupes (' + (s.duplicates_pct || 0) + '%), ' + (s.manual_apply_flagged || 0) + ' manual-apply';\n  } else if (label === 'Profile') {\n    detail = s.skipped ? 'unchanged' : 'rebuilt from new CV';\n  } else if (label === 'Embed') {\n    detail = (s.embedded || 0) + ' embedded';\n  } else if (label === 'Score') {\n    detail = (s.scored || 0) + ' scored, ' + (s.auto_approved || 0) + ' auto-approved';\n  } else if (label === 'Tailor') {\n    detail = s.skipped ? 'skipped (another run active)' : (s.generated || 0) + '/' + (s.attempted || 0) + ' kits';\n  }\n  if (status === 'failed' || !j.status) failed++;\n  else if (status !== 'success') warned++;\n  const icon = (status === 'success') ? '✅' : (status === 'partial' ? '⚠️' : '❌');\n  lines.push(icon + ' ' + label + ': ' + detail);\n}\nconst head = failed ? ('JobPilot nightly: ' + failed + ' step(s) FAILED')\n  : warned ? ('JobPilot nightly: done, ' + warned + ' partial')\n  : 'JobPilot nightly: all steps green';\nreturn [{ json: { text: [head].concat(lines).join('\\n'), failed: failed } }];"
       },
       "name": "Build digest",
       "type": "n8n-nodes-base.code",
@@ -165,7 +177,8 @@
     "Poll ATS": { "main": [[{ "node": "Job Bank RSS", "type": "main", "index": 0 }]] },
     "Job Bank RSS": { "main": [[{ "node": "Breathe", "type": "main", "index": 0 }]] },
     "Breathe": { "main": [[{ "node": "JobSpy (non-fatal)", "type": "main", "index": 0 }]] },
-    "JobSpy (non-fatal)": { "main": [[{ "node": "Dedup", "type": "main", "index": 0 }]] },
+    "JobSpy (non-fatal)": { "main": [[{ "node": "Apify (non-fatal)", "type": "main", "index": 0 }]] },
+    "Apify (non-fatal)": { "main": [[{ "node": "Dedup", "type": "main", "index": 0 }]] },
     "Dedup": { "main": [[{ "node": "Refresh profile (non-fatal)", "type": "main", "index": 0 }]] },
     "Refresh profile (non-fatal)": { "main": [[{ "node": "Embed jobs", "type": "main", "index": 0 }]] },
     "Embed jobs": { "main": [[{ "node": "Score jobs (non-fatal)", "type": "main", "index": 0 }]] },

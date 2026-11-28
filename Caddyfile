@@ -2,20 +2,35 @@
 	email {$ACME_EMAIL}
 }
 
-# Dashboard — static build served directly by Caddy
+# Dashboard: the static build, served directly
 {$DOMAIN_APP} {
 	root * /srv/dashboard
 	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
 	try_files {path} /index.html
 	file_server
 }
 
-# Supabase API (PostgREST/Auth/Storage/Realtime) — proxied to Kong
+# Supabase API: only the paths the dashboard uses reach Kong. Kong also
+# serves Supabase Studio (database admin, basic-auth only) and pg-meta;
+# those stay off the internet — open them through an SSH tunnel instead.
 {$DOMAIN_API} {
-	reverse_proxy kong:8000
+	@supabase path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/*
+	handle @supabase {
+		reverse_proxy kong:8000
+	}
+	handle {
+		respond "Not found" 404
+	}
 }
 
-# n8n UI — has its own owner-account login; still worth keeping off a bare IP
-{$DOMAIN_N8N} {
-	reverse_proxy n8n:5678
-}
+# Optional public n8n — see docs/SETUP_GUIDE.md before enabling. Uncomment,
+# set DOMAIN_N8N in .env, add the n8n environment block from the guide, and
+# turn on n8n's two-factor login.
+# {$DOMAIN_N8N} {
+# 	reverse_proxy n8n:5678
+# }
