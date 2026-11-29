@@ -99,7 +99,7 @@ been traced to this exact mechanism, one lasting several days because nobody
 was watching for it.
 
 **This is the main reason to move the always-on pieces (n8n, Postgres, worker,
-Ollama) to a Linux VPS** — see [DEPLOY_HOSTINGER.md](DEPLOY_HOSTINGER.md). Docker
+Ollama) to a Linux VPS** — see [SETUP_GUIDE.md](SETUP_GUIDE.md). Docker
 Engine on native Linux doesn't have this failure mode at all. Keep this machine
 for local dev only once that migration happens.
 

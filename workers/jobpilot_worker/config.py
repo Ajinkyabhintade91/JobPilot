@@ -22,6 +22,15 @@ class Settings(BaseSettings):
     # dev default covers the local Vite server; a VPS deploy must set this to
     # the real dashboard origin(s), e.g. "https://app.example.com"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Apify sourcing (sources/apify_source.py). The token stays worker-side.
+    apify_token: str = ""
+    apify_base_url: str = "https://api.apify.com"
+    # hard ceilings per nightly run, whatever the dashboard config says
+    apify_max_runs: int = 12
+    apify_run_timeout_s: int = 900
+    # JobSpy scrapes Indeed/LinkedIn directly; from a datacenter IP (a VPS) it
+    # mostly gets blocked, so a VPS deploy turns it off and uses Apify instead
+    jobspy_enabled: bool = True
 
     @property
     def cors_origin_list(self) -> list[str]:
