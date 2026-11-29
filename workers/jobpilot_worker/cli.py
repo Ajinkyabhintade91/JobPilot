@@ -1,6 +1,7 @@
 """Typer mirror of the HTTP task surface, for manual/dev runs:
     uv run python -m jobpilot_worker.cli task smoke
     uv run python -m jobpilot_worker.cli notify-test
+    uv run python -m jobpilot_worker.cli email-preview    # dry run, writes nothing
 """
 import json
 
@@ -41,6 +42,17 @@ def extract_profile(
     from .profile import extract_profile as _extract
 
     typer.echo(json.dumps(_extract(cv_path, force=force), indent=2, default=str))
+
+
+@app.command()
+def email_preview(
+    limit: int = typer.Option(20, help="How many of the newest emails in the label to show"),
+    use_llm: bool = typer.Option(False, help="Ask the local model about emails the rules can't call"),
+) -> None:
+    """Show what email intake would do with the label's newest emails."""
+    from .email_intake.intake import preview_email
+
+    typer.echo(json.dumps(preview_email(limit, use_llm), indent=2, default=str, ensure_ascii=False))
 
 
 @app.command()

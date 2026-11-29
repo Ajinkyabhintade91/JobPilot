@@ -13,13 +13,14 @@ import { ApplicationKit } from './ApplicationKit'
 import { ScoreBadge, SourceBadge } from './badges'
 import { StatusSelect } from './StatusSelect'
 import { TagEditor } from './TagEditor'
+import { FactorBars } from '../ui/score'
 
 const PAGE_SIZE = 25
 const MOBILE_BATCH = 30
 const FETCH_LIMIT = 500 // keep in sync with useJobs .limit()
 
 function ResultsSummary({ jobs }: { jobs: Job[] }) {
-  const strong = jobs.filter((j) => !j.closed_at && (j.match_score ?? 0) >= 70).length
+  const strong = jobs.filter((j) => !j.closed_at && (j.match_score ?? 0) >= 80).length
   return (
     <Text size="sm" c="dimmed" aria-live="polite">
       {jobs.length >= FETCH_LIMIT ? `first ${FETCH_LIMIT} jobs` : `${jobs.length} job${jobs.length === 1 ? '' : 's'}`}
@@ -85,6 +86,12 @@ export function JobDrawer({ job, onClose }: { job: Job | null; onClose: () => vo
             <Anchor href={job.url} target="_blank" rel="noopener noreferrer" size="sm">
               Open posting ↗
             </Anchor>
+          )}
+          {job.score_breakdown && (
+            <div className="jp-panel jp-panel--pad" style={{ borderRadius: 12 }}>
+              <Text size="sm" fw={600} mb={8}>How {job.match_score} is made</Text>
+              <FactorBars breakdown={job.score_breakdown} compact />
+            </div>
           )}
           <ApplicationKit job={job} />
           <JobDescription jobId={job.id} />

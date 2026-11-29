@@ -13,6 +13,8 @@ export interface Job {
   location: string | null
   remote_type: string | null
   match_score: number | null
+  // how match_score was blended (worker scoring.py blend_score)
+  score_breakdown: ScoreBreakdown | null
   status: JobStatus
   tags: string[]
   manual_apply_only: boolean
@@ -26,6 +28,14 @@ export interface Job {
   // aggregator jobs (indeed/linkedin/glassdoor) have no companies row;
   // their company name lives in raw->company
   raw_company: string | null
+}
+
+export interface ScoreBreakdown {
+  similarity?: number
+  similarity_scaled?: number
+  title_hit?: number
+  recency?: number
+  weights?: { similarity: number; title: number; recency: number }
 }
 
 export function companyName(job: Job): string {
@@ -123,4 +133,27 @@ export interface PipelineRun {
   status: string | null
   stats: Record<string, unknown> | null
   error: string | null
+}
+
+// email_events (migration 0007): alert emails and replies to applications
+export type EmailClassification =
+  | 'job_alert' | 'interview' | 'oa' | 'offer' | 'rejection' | 'received' | 'noise'
+
+export interface EmailEvent {
+  id: string
+  kind: 'job_alert' | 'application_update'
+  board: string | null
+  from_name: string | null
+  from_address: string | null
+  subject: string | null
+  snippet: string | null
+  received_at: string | null
+  classification: EmailClassification | null
+  confidence: number | null
+  job_id: string | null
+  company_guess: string | null
+  suggested_status: JobStatus | null
+  review_state: 'pending' | 'info' | 'confirmed' | 'dismissed'
+  jobs_found: number | null
+  job: { id: string; title: string | null; status: JobStatus } | null
 }

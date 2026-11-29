@@ -1,81 +1,81 @@
-# JobPilot Dashboard — Design System (Linear dark)
+# JobPilot Dashboard — Design System (V2)
 
-> Adopted from the Linear marketing design spec provided by the owner.
-> The dashboard implements these tokens in `src/theme.ts` (Mantine theme +
-> CSS-variable resolver) and `src/theme.css` (raw tokens + overrides).
+V2 replaces the earlier dark-only, lavender "Linear" system. It combines the
+three directions chosen from the design review (Command Center, Morning
+Briefing, Mobile) and adds three palettes. The reference artboards live on the
+Claude Design canvas, page "V2 — Combined".
 
-## Overview
+## Principles
 
-Linear's marketing canvas is the deepest dark surface in this collection — `{colors.canvas}` is #010102, essentially pure black with a faint blue tint. On top sits a four-step surface ladder (`{colors.surface-1}` through `{colors.surface-4}`) for cards, panels, and lifted tiles, with hairline borders running from `{colors.hairline}` (#23252a) up through `{colors.hairline-strong}` and `{colors.hairline-tertiary}`. Light gray text (`{colors.ink}` #f7f8f8) carries the body and headlines.
+1. **One decision at a time.** Today shows a single focused job with its
+   score explained, and three actions: Approve, Shortlist, Skip (A / S / X).
+2. **Explain every number.** A score always comes with "How 87 is made": the
+   fit, title and freshness points add up to the score.
+3. **Nothing changes behind your back.** Email-derived updates are
+   suggestions; the pipeline moves only when you confirm.
+4. **The accent means "act here".** Primary buttons, the current item, focus
+   rings and progress. Status uses its own colours (good / attention / bad),
+   never the accent.
+5. **Phone first for checking, desktop for working.** The phone gets Today,
+   Review, Updates and Profile in a bottom tab bar; the desktop gets the
+   three-column Today and the full Jobs table.
 
-The single chromatic accent is **Linear lavender-blue** `{colors.primary}` (#5e6ad2) — used on the brand mark, focus rings, and the primary CTA button. A lighter hover state (`{colors.primary-hover}` #828fff) and a focus-tinted variant (`{colors.primary-focus}` #5e69d1) extend the same hue. Linear avoids saturated greens, oranges, reds, etc. on the marketing canvas — the only semantic color is `{colors.semantic-success}` (#27a644) for status pills and the rare success indicator.
+## Palettes
 
-Display type runs Linear's custom sans (with `SF Pro Display` fallback) at weight 500–700 with negative letter-spacing scaling from -3.0px at 80px down to 0 at body. The body family is Linear's text cut, and a Linear Mono is reserved for code snippets in product screenshots.
+`<html data-jp-theme="light|dark|night">` selects a palette. Components only
+use the `--jp-*` tokens from `src/theme.css`; Mantine's own variables are
+bridged onto them there. The choice is per device (localStorage
+`jp-appearance`), and "Match device" follows the OS setting.
 
-**Key Characteristics:**
-- **Dark-canvas system** — `{colors.canvas}` (#010102), near-pure black with a faint blue tint. Never `#000000` true black.
-- **Lavender-blue brand accent** (`{colors.primary}` #5e6ad2) — used scarcely on brand mark, focus, and the primary CTA.
-- Four-step surface ladder (canvas → surface-1 → surface-2 → surface-3 → surface-4) carries hierarchy without shadow.
-- Display tracking pulls aggressively negative; body holds at -0.05px.
-- Cards use `{rounded.lg}` 12px corners with 1px hairline borders — never pill, rarely 16px.
-- The **job table is the product UI protagonist** — it sits in a `{rounded.xl}` 16px surface-1 panel; the chrome around it is minimal.
-- No second chromatic color. No atmospheric gradients. No spotlight cards. No drop shadows.
+| Token | Light | Dark | Night |
+|---|---|---|---|
+| `--jp-canvas` | `#f5f6f8` | `#0d0f12` | `#000000` |
+| `--jp-surface-1` (cards) | `#ffffff` | `#15181c` | `#0c0b09` |
+| `--jp-surface-2` (hover, chips) | `#f0f2f5` | `#1c2026` | `#14130f` |
+| `--jp-hairline` | `#e3e6eb` | `#272c33` | `#221f19` |
+| `--jp-ink` | `#111827` | `#eef1f4` | `#e8e0cc` |
+| `--jp-ink-muted` | `#4b5563` | `#b8bfc8` | `#b9b09a` |
+| `--jp-ink-subtle` | `#646b77` | `#8d96a1` | `#8f8774` |
+| `--jp-primary` (accent) | `#0b6e66` | `#2fb5a4` | `#d6a25a` |
+| `--jp-accent-text` | `#0b5f58` | `#5fd3c3` | `#e2b673` |
+| `--jp-success` (good) | `#15803d` | `#56c96d` | `#a7c47f` |
+| `--jp-warn` (attention) | `#8a5a00` | `#e7b65a` | `#e2b673` |
+| `--jp-bad` | `#b42318` | `#f2877c` | `#e08f72` |
 
-## Colors
+- **Night** is true black for OLED phones, with warm text and an amber accent,
+  and no bright blues, for late-night checks.
+- Text on a filled accent is chosen by contrast (`autoContrast` in
+  `src/theme.ts`): white on light teal, black on the brighter dark teal and
+  night amber. Every text pair meets WCAG AA (4.5:1).
+- Each palette also sets the phone's status-bar colour (`theme-color`).
 
-### Brand & Accent
-- **Lavender-Blue** (`--jp-primary` #5e6ad2): primary CTA, brand mark, focus, link emphasis.
-- **Lavender Hover** (`--jp-primary-hover` #828fff): hovered state of the primary CTA.
-- **Lavender Focus** (`--jp-primary-focus` #5e69d1): focus-ring tint — focused inputs, focused buttons.
+## Type and shape
 
-### Surface
-- **Canvas** (`--jp-canvas` #010102): default page background.
-- **Surface 1** (`--jp-surface-1` #0f1011): cards, inputs, panels — one step above canvas.
-- **Surface 2** (`--jp-surface-2` #141516): lifted/hovered surfaces, neutral pills.
-- **Surface 3** (`--jp-surface-3` #191a1c): sub-nav, dropdown menus.
-- **Surface 4** (`--jp-surface-4` #1f2023): deepest lifted surface.
-- **Hairline** (`--jp-hairline` #23252a): 1px borders on cards and dividers.
-- **Hairline Strong** (`--jp-hairline-strong` #34363c): stronger 1px borders — focused input border.
+- **Font:** Inter Variable. Numbers use tabular figures (`.jp-num`).
+- **Headings:** page titles 30px/650; section titles 18px.
+- **Radii:** 8px buttons and inputs, 12px chips, rows and tiles, 16px panels
+  (`.jp-panel`).
+- **Depth** comes from surfaces and hairlines. Light mode has a 1px soft
+  shadow on panels; dark and night have none.
 
-### Text
-- **Ink** (`--jp-ink` #f7f8f8): headlines and emphasized body.
-- **Ink Muted** (`--jp-ink-muted` #d0d6e0): secondary type.
-- **Ink Subtle** (`--jp-ink-subtle` #8a8f98): tertiary type, deselected states.
-- **Ink Tertiary** (`--jp-ink-tertiary` #62666d): disabled, footnotes, placeholders.
+## Components
 
-### Semantic
-- **Success Green** (`--jp-success` #27a644): the ONLY semantic chromatic — high match scores, success alerts. (Error red is permitted for functional error states only — a documented gap in the source spec.)
+| Piece | Where | Notes |
+|---|---|---|
+| Score ring | Today focus card | Conic progress; 80+ good colour, 60+ accent, else neutral |
+| Factor bars | Today, job drawer | Points out of each factor's maximum; tooltips explain each factor |
+| Up-next queue | Today | Current item uses the accent-soft background; J / K to move |
+| Run pill | Header (≥ 1200px) | Worst status of the latest night, with a link to Insights |
+| Appearance toggle | Header (≥ 1200px), profile menu | Light / Dark / Night / Match device |
+| Profile menu | Avatar, top right | Profile & CV, Job search, Sources, Notifications & email, Appearance, Sign out |
+| Bottom tab bar | Phones (< 768px) | Today, Review, Updates (badge = pending replies), Profile; clears the home indicator |
+| Setup checklist | Profile | Hidden once all five steps are done |
 
-## Typography
+## Accessibility
 
-- **Family**: `Inter Variable` (closest free substitute for Linear's custom sans), falling back to `SF Pro Display, -apple-system, system-ui, Segoe UI, Roboto`.
-- Display/headline weight 600, body weight 400. Never 700+ display.
-- Negative tracking scales with size: -1.0px at 40px, -0.6px at 28px, -0.4px at 22px, -0.05px at body 16px/14px.
-- Eyebrow/meta text uses slight positive tracking (+0.4px) as taxonomy contrast.
-- Buttons: 14px / 500 / 1.20.
-- Numbers in the score column render `tabular-nums`.
-
-## Layout & Shape
-
-- Base spacing unit 4px; card interior padding 24px; compact button padding 8px × 14px; input padding 8px × 12px.
-- Radius scale: 4px chips · 6px tags · **8px buttons/inputs** · **12px cards** · **16px product panels** · 9999px pills/avatars.
-- Max content width ~1280px.
-- The dark canvas IS the whitespace: sections separate by surface lift, not gaps.
-
-## Elevation
-
-| Level | Treatment |
-|---|---|
-| 0 | Flat on canvas — body type, header, footer |
-| 1 | surface-1 + 1px hairline — default cards, the job table panel |
-| 2 | surface-2 + 1px hairline-strong — hovered rows, featured tiles |
-| 3 | surface-3 — dropdown menus |
-| 4 | 2px `--jp-primary-focus` outline at 50% opacity — focus ring |
-
-Depth = surface ladder + hairlines. No drop shadows. Lifted panels get a subtle top edge highlight (`inset 0 1px 0 rgba(255,255,255,.04)`).
-
-## Do / Don't
-
-**Do**: reserve lavender for brand mark, primary CTA, focus ring; use the surface ladder without skipping levels; pair display 600 with body 400; apply negative display tracking; give CTAs 8px corners.
-
-**Don't**: ship a light mode; use lavender as a fill/background; introduce a second chromatic accent (orange, yellow, pink); add gradients or drop shadows; pill-round CTAs; use `#000000` true black.
+- Every control is a real `button`, `a` or form element, with a visible focus
+  ring (`--jp-focus`).
+- Keyboard shortcuts on Today (A / S / X / J / K) never fire while typing,
+  and each one also has an on-screen button.
+- Colour is never the only signal: statuses and email labels are written out.
+- Respect `prefers-reduced-motion` (no smooth scrolling or theme fades).

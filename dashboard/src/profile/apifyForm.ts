@@ -19,7 +19,7 @@ export const APIFY_PRESETS: Record<'indeed' | 'linkedin' | 'glassdoor', ApifySou
   glassdoor: {
     name: 'Glassdoor', actor: 'valig~glassdoor-jobs-scraper', label: 'glassdoor', enabled: true,
     max_items: 25, max_charge_usd: 0.1,
-    input: { keywords: '{keywords}', location: '{location}', daysOld: 3, limit: 25 },
+    input: { keywords: '{keywords}', location: '{city}', daysOld: 3, limit: 25 },
   },
 }
 

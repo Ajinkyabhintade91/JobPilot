@@ -94,7 +94,18 @@ def upsert_jobs(jobs: list[NormalizedJob]) -> dict:
                                   status, manual_apply_only)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, 'discovered', %s)
                 ON CONFLICT (url_hash) DO UPDATE
-                    SET last_seen_at = now(), raw = EXCLUDED.raw, closed_at = NULL
+                    SET last_seen_at = now(), closed_at = NULL,
+                        -- merge, so a thinner source (an alert email) never
+                        -- wipes fields a richer one (Apify, an ATS) recorded
+                        raw = COALESCE(jobs.raw, '{}'::jsonb) || jsonb_strip_nulls(EXCLUDED.raw),
+                        -- a fuller description replaces a stub (alert-email
+                        -- jobs carry a one-line snippet); re-embed it then
+                        embedding = CASE WHEN length(EXCLUDED.description)
+                                              > length(COALESCE(jobs.description, '')) + 200
+                                         THEN NULL ELSE jobs.embedding END,
+                        description = CASE WHEN length(EXCLUDED.description)
+                                                > length(COALESCE(jobs.description, '')) + 200
+                                           THEN EXCLUDED.description ELSE jobs.description END
                 RETURNING (xmax = 0) AS was_inserted
                 """,
                 (

@@ -77,10 +77,10 @@ Status: **fixed** (done on this branch), **next** (in the roadmap below), or
 | ID | Finding | Recommendation | Status |
 |---|---|---|---|
 | P1 | No hard filters before scoring: a French-required or senior-only job can still score 85. | Filter stage before scoring: language required, seniority, location tier, salary floor. Excluded jobs show *why*. | next |
-| P2 | The score is a bare number; you can't see why a job ranks high. | Show the breakdown (fit / title / freshness) — the V2 designs do this. | next |
+| P2 | The score is a bare number; you can't see why a job ranks high. | Show the breakdown (fit / title / freshness) — the V2 designs do this. | **done** (V2: "How 87 is made" on Today and in the job drawer) |
 | P3 | Your approve/skip decisions don't improve future ranking. | Record decisions; show suggested weight changes (advisory, you apply them). | next |
 | P4 | Kit truthfulness rests only on your review; a free model once invented "studying .NET Core". | Automatic check that every employer, title, date, number and skill in a kit appears in your profile; flag the rest. Use a paid model for kits. | next |
-| P5 | No tracking of what happens after you apply. | Email intake — section 5. | decision |
+| P5 | No tracking of what happens after you apply. | Email intake — section 5. | **done** (approved 2026-11-28; migration 0007, `email` task, Updates page) |
 | P6 | You asked about "any new user" adding their info; the system is single-owner by design (one user id, RLS on it). | Keep it personal. A first-run onboarding (upload CV → set searches → done) covers "new user" for a fresh install. Real multi-user needs per-user pipelines, storage policies and sign-up — a separate project. | decision |
 
 ### Architecture
@@ -168,8 +168,11 @@ exists) but nothing reads email yet.
 - **Data kept:** sender, subject, a short snippet and the classification — not
   full email bodies — deleted after 90 days.
 
-**Decision needed:** OK to read a dedicated Gmail label over IMAP with an app
-password, classified locally?
+**Decided 2026-11-28: yes — built.** Migration `0007_email_intake`, the
+worker's `email_intake/` package (task `email`, every 2 hours via the
+`email_check` n8n workflow), and the dashboard's **Updates** page. Setup:
+[SETUP_GUIDE.md](SETUP_GUIDE.md) Part 17A. Layouts were calibrated on real
+LinkedIn and Indeed alert emails; test fixtures use made-up companies.
 
 ---
 
@@ -211,22 +214,30 @@ canvas's "V2 — Combined" page.
 
 | Step | Scope | Depends on |
 |---|---|---|
-| **R0 — now** | Deploy to KVM 2, Apify sourcing, hardened production config (this branch) | You push/merge the branches |
-| **R1** | V2 redesign: Today, Jobs, Profile, theme modes, avatar menu, PWA | Your approval of the V2 designs |
+| **R0** | Deploy to KVM 2, Apify sourcing, hardened production config | **merged** (PRs 1 and 2) — deploy is yours to run |
+| **R1** | V2 redesign: Today, Jobs, Profile, theme modes, avatar menu, PWA | **built** (`feat/v2-email-intake`) |
 | **R2** | Worker authentication → "Generate now" and actions from the phone | R0 |
-| **R3** | Email intake (alerts → jobs, replies → status, Updates feed) | Your OK on section 5 |
+| **R3** | Email intake (alerts → jobs, replies → status, Updates feed) | **built** (`feat/v2-email-intake`) |
 | **R4** | Hard filters, explained scores, decision feedback | R1 |
 | **R5** | Kit claim-grounding check + paid strong model | — |
 | **R6** | Apply assistant (replaces auto-submit) | R1, R5 |
 
 ---
 
-## 9. Decisions only you can make
+## 9. Decisions
 
-1. **Which project you'll run** — JobPilot (recommended) vs CareerHunt/JobHunter.
-2. **Push and merge** `fix/bug-sweep-2026-11` and `feat/apify-vps-guide`.
-   The repo is public and the VPS clones from GitHub.
-3. **Approve the V2 designs** (or tell me what to change) before R1 starts.
-4. **Email intake** as described in section 5 — yes/no.
-5. **Strong model:** paid OpenRouter model (a few dollars a month at your volume) vs free models.
+Answered 2026-11-28:
+1. **Project:** JobPilot. JobHunter and CareerHunt are frozen; carry their
+   good ideas over as backlog items.
+2. **Push and merge** both branches: done (PRs 1 and 2).
+3. **V2 designs:** approved — built as R1.
+4. **Email intake:** yes — built as R3.
+
+Still open:
+5. **Strong model.** Use an official Anthropic Console key (it starts with
+   `sk-ant-`) or a paid OpenRouter model with training turned off, never a
+   third-party "Claude API key" reseller: a reseller proxies every request, so
+   CV and job data pass through an unknown company, and its keys can stop
+   working without notice. The strong tier is two lines in
+   `litellm/config.yaml`.
 6. **Single owner** (recommended) vs a future multi-user project.

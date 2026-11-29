@@ -1,97 +1,69 @@
-import { createTheme, type CSSVariablesResolver, type MantineColorsTuple } from '@mantine/core'
+import { createTheme, type MantineColorsTuple, type MantineThemeOverride } from '@mantine/core'
+import type { ResolvedTheme } from './theme/appearanceContext'
 
-// DESIGN.md tokens — Linear dark system. Single source of truth for JS-side
-// values; the same tokens exist as --jp-* custom properties in theme.css.
+// V2 design system. Colours live as --jp-* tokens in theme.css (one set per
+// palette: light / dark / night) and Mantine's own variables are bridged onto
+// them there, so this file only carries shape: type, radii, component defaults.
 
-// Lavender-blue ramp around #5e6ad2 (index 6 = primary, 4 = hover)
-const lavender: MantineColorsTuple = [
-  '#eceefc',
-  '#d9dcf7',
-  '#b3b9ee',
-  '#98a2f0',
-  '#828fff', // primary-hover
-  '#6f7ade',
-  '#5e6ad2', // primary
-  '#5e69d1', // primary-focus
-  '#4f58ae',
-  '#414890',
-]
+// Accent ramps, index 6 = the palette's accent. The filled/light colours come
+// from the --jp-* tokens; the ramp matters for autoContrast, which picks the
+// text colour on filled buttons/badges (white on light teal, black on the
+// brighter dark-mode teal and night amber — both pass 4.5:1).
+const RAMPS: Record<ResolvedTheme, MantineColorsTuple> = {
+  light: ['#e3f2ef', '#c6e6e0', '#9fd5cc', '#6fc0b4', '#45ab9d', '#2a9587', '#0b6e66', '#095f58', '#074e49', '#053c38'],
+  dark: ['#e0f7f4', '#b9ece5', '#8fded3', '#62d0c1', '#45c4b3', '#36bcaa', '#2fb5a4', '#239e8f', '#178a7c', '#0a7668'],
+  night: ['#fbf1e3', '#f3dfc0', '#ebcb9a', '#e2b673', '#dcaa63', '#d9a45d', '#d6a25a', '#bd8a45', '#a87a3b', '#926830'],
+}
 
-// Surface ladder + ink scale mapped onto Mantine's dark ramp:
-// 0-3 text (ink → ink-tertiary), 4 hairline, 5-7 surfaces, 7 = canvas/body.
-const dark: MantineColorsTuple = [
-  '#f7f8f8', // ink
-  '#d0d6e0', // ink-muted
-  '#8a8f98', // ink-subtle (dimmed)
-  '#62666d', // ink-tertiary
-  '#23252a', // hairline (default borders)
-  '#191a1c', // surface-3
-  '#0f1011', // surface-1 (inputs, cards)
-  '#010102', // canvas
-  '#0a0a0b',
-  '#010102',
-]
-
-export const theme = createTheme({
+const base: MantineThemeOverride = {
   fontFamily:
-    "'Inter Variable', 'SF Pro Display', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif",
-  primaryColor: 'lavender',
-  primaryShade: 6,
-  colors: { lavender, dark },
-  defaultRadius: 'md', // 8px — buttons, inputs
+    "'Inter Variable', 'SF Pro Text', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif",
+  fontFamilyMonospace: "ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, monospace",
+  primaryColor: 'jp',
+  primaryShade: { light: 6, dark: 6 },
+  autoContrast: true,
+  luminanceThreshold: 0.3,
+  defaultRadius: 'md',
   radius: { xs: '4px', sm: '6px', md: '8px', lg: '12px', xl: '16px' },
   headings: {
-    fontWeight: '600',
+    fontWeight: '650',
     sizes: {
-      h1: { fontSize: '40px', lineHeight: '1.15' },
-      h2: { fontSize: '28px', lineHeight: '1.2' },
-      h3: { fontSize: '22px', lineHeight: '1.25' },
-      h4: { fontSize: '18px', lineHeight: '1.3' },
+      h1: { fontSize: '30px', lineHeight: '1.2' },
+      h2: { fontSize: '22px', lineHeight: '1.25' },
+      h3: { fontSize: '18px', lineHeight: '1.3' },
+      h4: { fontSize: '16px', lineHeight: '1.35' },
     },
   },
   components: {
     Card: { defaultProps: { radius: 'lg' } },
     Paper: { defaultProps: { radius: 'lg' } },
     Modal: {
-      defaultProps: {
-        radius: 'lg',
-        overlayProps: { color: '#000000', backgroundOpacity: 0.6 },
-      },
+      defaultProps: { radius: 'lg', overlayProps: { backgroundOpacity: 0.5 } },
       styles: {
         content: { backgroundColor: 'var(--jp-surface-1)', border: '1px solid var(--jp-hairline)' },
         header: { backgroundColor: 'var(--jp-surface-1)' },
       },
     },
     Drawer: {
-      defaultProps: { overlayProps: { color: '#000000', backgroundOpacity: 0.6 } },
+      defaultProps: { overlayProps: { backgroundOpacity: 0.5 } },
       styles: {
-        content: {
-          backgroundColor: 'var(--jp-surface-1)',
-          borderTop: '1px solid var(--jp-hairline)',
-          borderTopLeftRadius: '16px',
-          borderTopRightRadius: '16px',
-        },
+        content: { backgroundColor: 'var(--jp-surface-1)', borderTop: '1px solid var(--jp-hairline)' },
         header: { backgroundColor: 'var(--jp-surface-1)' },
       },
     },
+    Menu: { defaultProps: { radius: 'md', shadow: 'md' } },
     Button: { defaultProps: { radius: 'md' } },
     Badge: { styles: { root: { textTransform: 'none', fontWeight: 500 } } },
   },
-})
+}
 
-// Mantine derives most component colors from these; overriding here keeps the
-// whole library on the DESIGN.md ladder without per-component styling.
-export const cssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: {},
-  light: {},
-  dark: {
-    '--mantine-color-body': '#010102',
-    '--mantine-color-text': '#f7f8f8',
-    '--mantine-color-dimmed': '#8a8f98',
-    '--mantine-color-placeholder': '#62666d',
-    '--mantine-color-default': '#0f1011',
-    '--mantine-color-default-hover': '#141516',
-    '--mantine-color-default-border': '#23252a',
-    '--mantine-color-default-color': '#f7f8f8',
-  },
-})
+const cache = new Map<ResolvedTheme, ReturnType<typeof createTheme>>()
+
+export function themeFor(resolved: ResolvedTheme) {
+  let t = cache.get(resolved)
+  if (!t) {
+    t = createTheme({ ...base, colors: { jp: RAMPS[resolved] } })
+    cache.set(resolved, t)
+  }
+  return t
+}

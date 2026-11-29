@@ -154,6 +154,8 @@ export function PreferencesForm() {
         queries={form.search_queries}
         onChange={(q) => set('search_queries', q)}
       />
+      {/* anchor for the profile menu's "Sources" link */}
+      <div id="profile-sources" style={{ scrollMarginTop: 80 }} />
       <ApifySourcesEditor
         sources={form.apify_sources}
         onChange={(s) => set('apify_sources', s)}

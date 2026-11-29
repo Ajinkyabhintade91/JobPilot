@@ -31,6 +31,19 @@ class Settings(BaseSettings):
     # JobSpy scrapes Indeed/LinkedIn directly; from a datacenter IP (a VPS) it
     # mostly gets blocked, so a VPS deploy turns it off and uses Apify instead
     jobspy_enabled: bool = True
+    # Email intake (email_intake/). Reads ONE Gmail label over IMAP with an
+    # app password; credentials stay worker-side, never in the DB or browser.
+    imap_host: str = "imap.gmail.com"
+    imap_port: int = 993
+    imap_user: str = ""
+    imap_password: str = ""
+    imap_label: str = "JobPilot"
+    email_lookback_days: int = 14
+    email_max_per_run: int = 200
+    # email snippets are cleared after this many days (subject/sender kept)
+    email_snippet_days: int = 90
+    # also tell Telegram about interview/assessment/offer/rejection emails
+    email_notify: bool = True
 
     @property
     def cors_origin_list(self) -> list[str]:

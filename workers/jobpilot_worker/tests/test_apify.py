@@ -28,6 +28,8 @@ LINKEDIN_ITEM = {
 GLASSDOOR_ITEM = {
     "id": 998877, "title": "Data Engineer", "url": "https://www.glassdoor.ca/job-listing/x",
     "ageInDays": 2, "employer": {"name": "Lumen Grid"},
+    # shape seen in a live run (2026-11-28)
+    "location": {"countryId": 3, "id": 2281069, "name": "Toronto", "type": "C"},
     "description": "<div>Build data <b>pipelines</b>.</div>",
 }
 
@@ -39,6 +41,9 @@ def test_expand_template_fills_nested_placeholders():
                    "nested": {"q": "react developer jobs"}}
     # missing location defaults to Canada
     assert expand_template("{location}", {"keywords": "x"}) == "Canada"
+    # {city} is the part before the first comma (Glassdoor needs a bare city)
+    assert expand_template("{city}", {"location": "Toronto, ON"}) == "Toronto"
+    assert expand_template("{city}", {}) == "Canada"
 
 
 def test_map_indeed_shape():
@@ -64,6 +69,7 @@ def test_map_linkedin_shape():
 def test_map_glassdoor_shape_strips_html_and_uses_age():
     job = map_item(GLASSDOOR_ITEM, "glassdoor")
     assert job.raw["company"] == "Lumen Grid"
+    assert job.location == "Toronto"
     assert "pipelines" in job.description and "<b>" not in job.description
     assert (datetime.now(UTC) - job.posted_at).days == 2
 

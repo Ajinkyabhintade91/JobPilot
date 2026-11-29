@@ -45,21 +45,25 @@ PRESETS = {
     "glassdoor": {
         "name": "Glassdoor", "actor": "valig~glassdoor-jobs-scraper", "label": "glassdoor",
         "enabled": True, "max_items": 25, "max_charge_usd": 0.10,
-        "input": {"keywords": "{keywords}", "location": "{location}", "daysOld": 3, "limit": 25},
+        # Glassdoor resolves a bare city name; "Toronto, ON" returns nothing
+        "input": {"keywords": "{keywords}", "location": "{city}", "daysOld": 3, "limit": 25},
     },
 }
 
 
 # ---------------------------------------------------------------- pure helpers
 def expand_template(template, query: dict):
-    """Deep-copies an input template, filling {keywords} and {location}."""
+    """Deep-copies an input template, filling {keywords}, {location} and {city}
+    ({city} is the location up to its first comma: "Toronto, ON" -> "Toronto")."""
     if isinstance(template, dict):
         return {k: expand_template(v, query) for k, v in template.items()}
     if isinstance(template, list):
         return [expand_template(v, query) for v in template]
     if isinstance(template, str):
+        location = str(query.get("location") or "Canada")
         return (template.replace("{keywords}", str(query.get("keywords") or ""))
-                        .replace("{location}", str(query.get("location") or "Canada")))
+                        .replace("{location}", location)
+                        .replace("{city}", location.split(",")[0].strip() or location))
     return template
 
 
@@ -86,7 +90,7 @@ def _location(value) -> str:
     if isinstance(value, dict):
         if value.get("formattedAddressShort") or value.get("formatted"):
             return str(value.get("formattedAddressShort") or value.get("formatted"))
-        parts = [value.get("city"), value.get("admin1Code") or value.get("region") or value.get("state"),
+        parts = [value.get("city") or value.get("name"), value.get("admin1Code") or value.get("region") or value.get("state"),
                  value.get("countryCode") or value.get("country")]
         return ", ".join(str(p) for p in parts if p)
     return ""

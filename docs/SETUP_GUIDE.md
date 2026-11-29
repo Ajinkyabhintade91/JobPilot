@@ -69,6 +69,7 @@ You need:
 | healthchecks.io | "the nightly run didn't happen" alarm | 4 |
 | OpenRouter | strong model for tailoring (already have a key) | 5 |
 | Apify | Indeed / LinkedIn / Glassdoor results | 6 |
+| Gmail (your own) | job-alert emails and replies to applications, read from one label | 17A |
 | Hostinger | the KVM 2 server | 7 |
 | A domain | HTTPS address for the dashboard | 10 |
 
@@ -313,6 +314,7 @@ Fill in or change these lines in `.env`. Ctrl+O, Enter saves; Ctrl+X exits.
 | `OPENROUTER_API_KEY` | from Part 5 |
 | `APIFY_TOKEN` | from Part 6 |
 | `JOBSPY_ENABLED` | `false` (Apify covers those sites from a server) |
+| `IMAP_USER`, `IMAP_PASSWORD` | your Gmail address and a Gmail app password, set up in Part 17A; leave blank until then |
 | `DOMAIN_APP`, `DOMAIN_API` | `app.example.com`, `api.example.com` |
 | `ACME_EMAIL` | your email (certificate expiry notices) |
 | `SUPABASE_PUBLIC_URL`, `API_EXTERNAL_URL` | `https://api.example.com` |
@@ -396,7 +398,8 @@ Then, on your PC:
 1. Open `http://localhost:15678` → create the n8n owner account (saved in your
    password manager) → **Settings → Personal → enable two-factor authentication**.
 2. **(VPS)**, in the SSH window: `cd ~/JobPilot && pwsh ./scripts/n8n-import.ps1`.
-   It must end with both workflows listed as `active`.
+   It must end with all three workflows (nightly run, error alerts, email
+   check) listed as `active`.
 3. Studio (only when you need it): `http://localhost:18000`, user
    `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` from `.env`.
 
@@ -457,26 +460,99 @@ curl -s -X POST http://127.0.0.1:8080/tasks/apify    # first Apify run, a few mi
 
 ---
 
+## Part 17A — Connect your Gmail label (job alerts and replies)
+
+JobPilot reads **one Gmail label**, never your inbox, every 2 hours from
+08:00 to 22:00. It never marks mail as read, and email text is sorted on your
+own server (the local model), not sent to an outside AI.
+
+- **LinkedIn / Indeed job-alert emails** become jobs on your list. When Apify
+  or a company board later finds the same posting, its full description
+  replaces the email's short one.
+- **Replies to your applications** (interview invites, assessments, offers,
+  rejections) appear under **Updates** with a suggested status. Your pipeline
+  only changes when you press **Mark as …**. Interviews, assessments, offers
+  and rejections also arrive on Telegram.
+
+**1. Create the label.** Gmail on a computer → left sidebar → **+** next to
+Labels → name it exactly `JobPilot`.
+
+**2. Filter the job alerts into it.** Search bar → **Show search options**:
+- **From:** `jobalerts-noreply@linkedin.com OR jobs-noreply@linkedin.com OR donotreply@jobalert.indeed.com OR donotreply@match.indeed.com`
+- **Create filter** → tick **Apply the label: JobPilot** and **Also apply
+  filter to matching conversations** → **Create filter**.
+
+**3. Filter replies from hiring systems into it.** Show search options again:
+- **Has the words:**
+  ```
+  from:(greenhouse.io OR greenhouse-mail.io OR lever.co OR ashbyhq.com OR myworkday.com OR smartrecruiters.com OR icims.com OR taleo.net OR successfactors.com OR jobvite.com OR bamboohr.com OR workable.com OR indeedemail.com) OR subject:("your application" OR "votre candidature" OR "thank you for applying" OR "application received") -category:promotions
+  ```
+- Same two ticks → **Create filter**.
+
+A recruiter writing from their own company address won't match a filter.
+When that happens, apply the **JobPilot** label to the email yourself (one
+click). It's picked up within 2 hours.
+
+**4. Make an app password.** Google Account → **Security** → turn on
+**2-Step Verification** if it's off → open
+<https://myaccount.google.com/apppasswords> → name it `JobPilot` → **Create**.
+Google shows a 16-letter password **once**. Put it in your password manager.
+(If your Gmail settings have an IMAP switch under **See all settings →
+Forwarding and POP/IMAP**, make sure it's on.)
+
+**5. Give it to the server.** **(VPS)**:
+```bash
+cd ~/JobPilot && nano .env
+#   IMAP_USER=you@gmail.com
+#   IMAP_PASSWORD=abcdefghijklmnop      (the 16 letters, no spaces)
+docker compose up -d worker             # restarts the worker with the new settings
+```
+
+**6. Check it with a dry run that changes nothing.** **(VPS)**:
+```bash
+docker compose exec worker python -m jobpilot_worker.cli email-preview --limit 10
+```
+You should see your recent alerts with the jobs found in each. "IMAP login
+failed" means the app password is wrong; "label not found" means the label
+name differs (set `IMAP_LABEL` in `.env`). Then run the real thing once:
+```bash
+curl -s -X POST http://127.0.0.1:8080/tasks/email
+```
+**Profile → Notifications & email** in the dashboard now shows **Connected**.
+
+> To stop email intake: delete the app password at
+> myaccount.google.com/apppasswords (that cuts access at once), then clear
+> `IMAP_PASSWORD` in `.env`.
+
+---
+
 ## Part 18 — On your phone
 
-Open `https://app.example.com`:
+Open `https://app.example.com` and install it:
 - **iPhone (Safari):** Share → **Add to Home Screen**.
-- **Android (Chrome):** ⋮ → **Add to Home screen**.
+- **Android (Chrome):** ⋮ → **Install app** (or **Add to Home screen**).
 
-Today this is a home-screen shortcut. Once the V2 redesign ships, it installs
-as a full-screen app with a proper icon and mobile screens. Telegram stays
-your notification channel.
+It opens full screen with its own icon and a bottom tab bar: **Today**,
+**Review**, **Updates**, **Profile**. Pick **Night** under Profile →
+Appearance for late checks (true black, warm amber), or **Match device**.
+The appearance is saved per device, so your PC can stay on Light.
+
+There's no app store and nothing to update: a new deploy shows up the next
+time you open it. Telegram stays your notification channel.
 
 ---
 
 ## Part 19 — Daily routine
 
 1. **Morning:** read the Telegram digest — one line per step; ✅ / ⚠️ / ❌.
-2. Open the app → review the best matches → approve a few for tailoring.
-3. Kits are written overnight (or press **Generate now** on the server).
+2. Open the app → **Today** shows the best new matches one at a time:
+   **Approve** (a kit is written tonight), **Shortlist** or **Skip**. On a
+   computer the keys are A / S / X, and J / K to move.
+3. Check **Updates** for replies from companies and confirm them.
+4. Kits are written overnight (or press **Generate now** on the server).
    Review each one, download it, apply on the employer's site, then set the
    job to **applied**.
-4. If healthchecks.io emails you, open the digest or
+5. If healthchecks.io emails you, open the digest or
    `docker compose logs --tail 100 worker`.
 
 ---
@@ -576,6 +652,9 @@ These are the mistakes that cause real damage. Read them once.
 | No Telegram digest in the morning | n8n workflows active? healthchecks.io status | `pwsh ./scripts/n8n-import.ps1`; `docker compose logs --tail 200 n8n worker` |
 | Digest shows ❌ for **Apify** | The error text in the digest | `APIFY_TOKEN` missing, actor ID typo, or Apify usage limit reached (Apify console → Runs) |
 | Digest shows ❌ for **Embed** or **Score** | `curl -s http://127.0.0.1:8080/health` | Ollama models missing → `pwsh ./scripts/ollama-pull.ps1` |
+| Profile → email says **Needs attention** | The error shown there | "IMAP login failed": make a new app password (Part 17A step 4). "label not found": create it or set `IMAP_LABEL` |
+| Alert emails arrive but no jobs appear | `docker compose exec worker python -m jobpilot_worker.cli email-preview` | An alert showing `"jobs": []` means the board changed its email layout; keep the preview output (check it for personal details before sharing it) |
+| An email update attached to the wrong job | Updates page | Press **Not it — dismiss**; nothing has changed yet. With two jobs at one company, the email asks you to pick |
 | Everything slow, containers restarting | `free -h`, `docker stats --no-stream` | Stop Langfuse; check swap is on (`swapon --show`) |
 | Disk filling up | `df -h /`, `docker system df`, `du -sh ~/backups` | `docker image prune -a` (removes unused images only); check log rotation (Part 9) |
 | Locked out of SSH | — | hPanel → VPS → browser terminal; undo the last SSH config change |
@@ -588,3 +667,14 @@ Everything above also runs on your PC. Use the README's bring-up section and
 [TROUBLESHOOTING_DOCKER.md](TROUBLESHOOTING_DOCKER.md) (Docker Desktop
 recovery, running next to other projects on ports 8000/5173). Keep
 `JOBSPY_ENABLED=true` at home, where your residential IP isn't blocked.
+
+On Windows, `scripts/vault.ps1` keeps API keys in the Windows Credential
+Manager, readable only by your Windows account, and copies one into `.env`
+without printing it:
+```powershell
+.\scripts\vault.ps1 set APIFY_TOKEN       # prompts; what you type is hidden
+.\scripts\vault.ps1 list                  # names only
+.\scripts\vault.ps1 to-env APIFY_TOKEN    # writes it into .env
+```
+To see a value: Control Panel → **Credential Manager** → **Web Credentials** →
+**JobPilot** → **Show** (Windows asks for your password or PIN first).

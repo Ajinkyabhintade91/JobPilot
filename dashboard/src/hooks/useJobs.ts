@@ -23,7 +23,7 @@ export function useJobs(filters: JobFilterState) {
       // drawer shows it (see useJobDescription) — keeps each refetch small
       let q = supabase
         .from('jobs')
-        .select('id,title,url,source,location,remote_type,match_score,status,tags,manual_apply_only,is_ghost_suspect,duplicate_of,posted_at,first_seen_at,closed_at,raw_company:raw->>company,companies(name)')
+        .select('id,title,url,source,location,remote_type,match_score,score_breakdown,status,tags,manual_apply_only,is_ghost_suspect,duplicate_of,posted_at,first_seen_at,closed_at,raw_company:raw->>company,companies(name)')
         .order('match_score', { ascending: false, nullsFirst: false })
         .order('first_seen_at', { ascending: false })
         .limit(500)
@@ -98,6 +98,10 @@ export function useUpdateJob() {
     onError: (_err, _update, context) => {
       context?.previous?.forEach(([key, data]) => queryClient.setQueryData(key, data))
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['jobs'] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      // Today's KPIs and pipeline bars count from the stats query
+      void queryClient.invalidateQueries({ queryKey: ['job-stats'] })
+    },
   })
 }
