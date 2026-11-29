@@ -20,7 +20,8 @@ export interface Job {
   duplicate_of: string | null
   posted_at: string | null
   first_seen_at: string | null
-  description: string | null
+  // set when the posting disappeared from its source feed (usually filled)
+  closed_at: string | null
   companies: { name: string } | null
   // aggregator jobs (indeed/linkedin/glassdoor) have no companies row;
   // their company name lives in raw->company
@@ -36,7 +37,11 @@ export interface JobFilterState {
   sources: string[]
   search: string
   hideDuplicates: boolean
+  hideClosed: boolean
 }
+
+// statuses you are actively pursuing stay visible even after the posting closes
+export const PURSUING_STATUSES: JobStatus[] = ['staged', 'approved', 'applied', 'interview', 'oa', 'offer']
 
 export interface CvDocument {
   id: string

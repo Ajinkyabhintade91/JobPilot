@@ -1,0 +1,21 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Dashboard — static build served directly by Caddy
+{$DOMAIN_APP} {
+	root * /srv/dashboard
+	encode gzip
+	try_files {path} /index.html
+	file_server
+}
+
+# Supabase API (PostgREST/Auth/Storage/Realtime) — proxied to Kong
+{$DOMAIN_API} {
+	reverse_proxy kong:8000
+}
+
+# n8n UI — has its own owner-account login; still worth keeping off a bare IP
+{$DOMAIN_N8N} {
+	reverse_proxy n8n:5678
+}

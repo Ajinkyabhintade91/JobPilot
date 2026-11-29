@@ -93,42 +93,57 @@ def _save_kit(conn, job_id: str, kit: dict) -> str:
 
 
 def tailor_approved() -> dict:
-    """Task: generate application kits for approved jobs that have none yet."""
-    with pipeline_run("tailoring") as run:
-        with pool().connection() as conn:
-            profile_row = conn.execute(
-                "SELECT profile_json FROM profile WHERE is_active "
-                "ORDER BY created_at DESC LIMIT 1"
-            ).fetchone()
-            if profile_row is None:
-                raise RuntimeError("no active profile - run extract-profile first")
-            profile = profile_row[0]
-            jobs = conn.execute(
-                """
-                SELECT j.id, j.title, j.location, j.description,
-                       COALESCE(c.name, j.raw->>'company') AS company
-                  FROM jobs j
-             LEFT JOIN companies c ON c.id = j.company_id
-                 WHERE j.status = 'approved'
-                   AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.job_id = j.id)
-              ORDER BY j.match_score DESC NULLS LAST
-                 LIMIT %s
-                """,
-                (BATCH_LIMIT,),
-            ).fetchall()
+    """Task: generate application kits for approved jobs that have none yet.
 
-        run.stats.update(attempted=len(jobs), generated=0)
-        for job_id, title, location, description, company in jobs:
-            job = {"title": title, "location": location,
-                   "description": description, "company": company}
-            try:
-                raw = llm.chat(kit_prompt(profile, job), system=KIT_SYSTEM,
-                               tier="strong", timeout=300.0, max_tokens=6000)
-                kit = parse_kit_json(raw)
-                with pool().connection() as conn:
-                    app_id = _save_kit(conn, str(job_id), kit)
-                run.stats["generated"] += 1
-                run.stats.setdefault("applications", []).append(app_id)
-            except Exception as exc:  # noqa: BLE001 - per-job isolation
-                run.add_error(job_id=str(job_id), title=title, error=str(exc))
+    Serialized with a transaction-scoped advisory lock: the nightly run and the
+    dashboard's "Generate now" button can fire together, and both would see
+    the same kit-less jobs and write duplicate kits. The loser skips."""
+    with pipeline_run("tailoring") as run, pool().connection() as lock_conn:
+        if not lock_conn.execute(
+            "SELECT pg_try_advisory_xact_lock(hashtext('jobpilot:tailor-approved'))"
+        ).fetchone()[0]:
+            run.stats.update(attempted=0, generated=0, skipped=True,
+                             reason="another tailoring run is in progress")
+        else:
+            _tailor_batch(run)
     return run.result  # type: ignore[attr-defined]
+
+
+def _tailor_batch(run) -> None:
+    with pool().connection() as conn:
+        profile_row = conn.execute(
+            "SELECT profile_json FROM profile WHERE is_active "
+            "ORDER BY created_at DESC LIMIT 1"
+        ).fetchone()
+        if profile_row is None:
+            raise RuntimeError("no active profile - run extract-profile first")
+        profile = profile_row[0]
+        jobs = conn.execute(
+            """
+            SELECT j.id, j.title, j.location, j.description,
+                   COALESCE(c.name, j.raw->>'company') AS company
+              FROM jobs j
+         LEFT JOIN companies c ON c.id = j.company_id
+             WHERE j.status = 'approved'
+               AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.job_id = j.id)
+          ORDER BY j.match_score DESC NULLS LAST
+             LIMIT %s
+            """,
+            (BATCH_LIMIT,),
+        ).fetchall()
+
+    run.stats.update(attempted=len(jobs), generated=0)
+    for job_id, title, location, description, company in jobs:
+        job = {"title": title, "location": location,
+               "description": description, "company": company}
+        try:
+            raw = llm.chat(kit_prompt(profile, job), system=KIT_SYSTEM,
+                           tier="strong", timeout=300.0, max_tokens=6000)
+            # some providers return content=None (refusals, reasoning-only replies)
+            kit = parse_kit_json(raw or "")
+            with pool().connection() as conn:
+                app_id = _save_kit(conn, str(job_id), kit)
+            run.stats["generated"] += 1
+            run.stats.setdefault("applications", []).append(app_id)
+        except Exception as exc:  # noqa: BLE001 - per-job isolation
+            run.add_error(job_id=str(job_id), title=title, error=str(exc))

@@ -107,8 +107,10 @@ export function PreferencesForm() {
     if (settings !== undefined) setForm(toForm(settings))
   }, [settings])
 
-  if (isLoading || !form) return <Skeleton height={220} radius={8} />
+  // error first: a failed load leaves `form` null forever, so checking the
+  // skeleton condition first hid the error behind an endless skeleton
   if (error) return <Alert color="red" role="alert">Failed to load preferences: {error.message}</Alert>
+  if (isLoading || !form) return <Skeleton height={220} radius={8} />
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setSaved(false)
@@ -146,6 +148,18 @@ export function PreferencesForm() {
         onChange={(v) => set('jobbank_rss_urls', v)}
         clearable
       />
+      <NumberInput
+        label="Auto-approve threshold"
+        description="Newly scored jobs at or above this score are approved for tailoring automatically each night (up to 5 kits a night). Submission always stays human-approved. Leave empty to review everything yourself."
+        min={0}
+        max={100}
+        value={form.auto_approve_threshold}
+        onChange={(v) => set('auto_approve_threshold', v)}
+        maw={340}
+      />
+      <Text size="xs" c="dimmed" mt="xs">
+        Saved for the upcoming auto-apply engine — the pipeline does not use these yet:
+      </Text>
       <TagsInput
         label="Countries targeting"
         placeholder="e.g. Canada"
@@ -158,31 +172,22 @@ export function PreferencesForm() {
         checked={form.willing_to_relocate}
         onChange={(e) => set('willing_to_relocate', e.currentTarget.checked)}
       />
-      <Group grow align="flex-start">
-        <NumberInput
-          label="Daily apply cap"
-          description="Hard ceiling on applications per day."
-          min={1}
-          max={200}
-          value={form.daily_apply_cap}
-          onChange={(v) => set('daily_apply_cap', v)}
-        />
-        <NumberInput
-          label="Auto-approve threshold"
-          description="Scores at or above this skip manual review for tailoring (Phase 3 — submission always stays human-approved). Leave empty to review everything."
-          min={0}
-          max={100}
-          value={form.auto_approve_threshold}
-          onChange={(v) => set('auto_approve_threshold', v)}
-        />
-      </Group>
+      <NumberInput
+        label="Daily apply cap"
+        description="Hard ceiling on automatic submissions per day."
+        min={1}
+        max={200}
+        value={form.daily_apply_cap}
+        onChange={(v) => set('daily_apply_cap', v)}
+        maw={340}
+      />
       {save.isError && <Alert color="red" role="alert">{(save.error as Error).message}</Alert>}
       <Group gap="sm">
         <Button onClick={submit} loading={save.isPending} disabled={!dirty}>
           Save preferences
         </Button>
         {saved && !dirty && (
-          <Text size="sm" style={{ color: '#4cc764' }} role="status">Saved</Text>
+          <Text size="sm" style={{ color: 'var(--jp-success-ink)' }} role="status">Saved</Text>
         )}
       </Group>
     </Stack>

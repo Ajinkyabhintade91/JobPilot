@@ -30,13 +30,17 @@ def chat(prompt: str, *, system: str = "", tier: str = "cheap",
     return data["choices"][0]["message"]["content"]
 
 
-def embed(texts: list[str], *, timeout: float = 300.0) -> list[list[float]]:
+def embed(texts: list[str], *, timeout: float = 900.0) -> list[list[float]]:
     """Embeds via the embeddings tier; enforces EMBEDDING_DIM so a model swap
     can never silently poison vector(1024) columns."""
     if not texts:
         return []
     data = _post("/v1/embeddings", {"model": "embeddings", "input": texts}, timeout)
     vectors = [e["embedding"] for e in sorted(data["data"], key=lambda e: e["index"])]
+    # a short response would leave rows unembedded, and embed_jobs re-selects
+    # unembedded rows in a loop — so a mismatch must fail loudly, not silently
+    if len(vectors) != len(texts):
+        raise ValueError(f"embeddings tier returned {len(vectors)} vectors for {len(texts)} inputs")
     expected = settings().embedding_dim
     for v in vectors:
         if len(v) != expected:

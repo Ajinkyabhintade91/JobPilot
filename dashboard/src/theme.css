@@ -15,6 +15,9 @@
   --jp-primary-hover: #828fff;
   --jp-primary-focus: #5e69d1;
   --jp-success: #27a644;
+  /* success green lifted for text on the dark canvas, and its pill tint */
+  --jp-success-ink: #4cc764;
+  --jp-success-bg: rgba(39, 166, 68, 0.15);
 }
 
 body {

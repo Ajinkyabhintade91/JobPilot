@@ -1,0 +1,56 @@
+# Production overlay for a public VPS deploy. Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# What this changes vs. the base compose (which assumes a trusted LAN):
+#   - Kong (the only service meant to be reachable) moves from a public
+#     0.0.0.0 bind to 127.0.0.1 — the only door to the outside becomes Caddy
+#     on 80/443, which reverse-proxies to it. Every other service was already
+#     127.0.0.1-only in the base file and needs no change here.
+#   - Adds Caddy: automatic Let's Encrypt TLS, serves the built dashboard as
+#     static files, reverse-proxies the API subdomain to Kong and (optionally)
+#     the n8n subdomain to n8n.
+#
+# Requires DOMAIN_APP / DOMAIN_API / DOMAIN_N8N / ACME_EMAIL set in .env, DNS
+# A records for each pointed at the VPS IP, and `npm run build` already run in
+# ./dashboard (see docs/DEPLOY_HOSTINGER.md).
+
+services:
+  kong:
+    # !override: Compose MERGES port lists across files, so without it the
+    # base file's public 0.0.0.0 binding would survive alongside this one
+    ports: !override
+      - "127.0.0.1:${KONG_HTTP_PORT}:8000/tcp"
+      - "127.0.0.1:${KONG_HTTPS_PORT}:8443/tcp"
+
+  n8n:
+    environment:
+      # behind Caddy: trust one proxy hop and publish the real https URLs
+      N8N_PROXY_HOPS: "1"
+      N8N_HOST: ${DOMAIN_N8N}
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://${DOMAIN_N8N}/
+
+  caddy:
+    container_name: jobpilot-caddy
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN_APP: ${DOMAIN_APP}
+      DOMAIN_API: ${DOMAIN_API}
+      DOMAIN_N8N: ${DOMAIN_N8N}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dashboard/dist:/srv/dashboard:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - kong
+      - n8n
+
+volumes:
+  caddy-data:
+  caddy-config:

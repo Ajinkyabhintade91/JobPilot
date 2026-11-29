@@ -1,4 +1,5 @@
 {
+  "id": "JobPilotNightly1",
   "name": "nightly_crawl",
   "nodes": [
     {
@@ -78,13 +79,25 @@
     {
       "parameters": {
         "method": "POST",
+        "url": "={{ $env.WORKER_URL }}/tasks/extract-profile",
+        "options": { "timeout": 1800000 }
+      },
+      "name": "Refresh profile (non-fatal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1400, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
         "url": "={{ $env.WORKER_URL }}/tasks/embed-jobs",
         "options": { "timeout": 2700000 }
       },
       "name": "Embed jobs",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1400, 0]
+      "position": [1600, 0]
     },
     {
       "parameters": {
@@ -95,7 +108,7 @@
       "name": "Score jobs (non-fatal)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1600, 0],
+      "position": [1800, 0],
       "onError": "continueRegularOutput"
     },
     {
@@ -107,18 +120,27 @@
       "name": "Tailor approved (non-fatal)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 0],
+      "position": [2000, 0],
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "url": "={{ $env.HC_PING_URL }}",
+        "jsCode": "// One line per step with its real outcome. Non-fatal steps continue on\n// error, so without this the digest said 'done' even when scoring or\n// tailoring had failed.\nconst steps = [\n  ['Poll ATS', 'Poll ATS'],\n  ['Job Bank', 'Job Bank RSS'],\n  ['JobSpy', 'JobSpy (non-fatal)'],\n  ['Dedup', 'Dedup'],\n  ['Profile', 'Refresh profile (non-fatal)'],\n  ['Embed', 'Embed jobs'],\n  ['Score', 'Score jobs (non-fatal)'],\n  ['Tailor', 'Tailor approved (non-fatal)'],\n];\nconst lines = [];\nlet failed = 0;\nlet warned = 0;\nfor (const [label, node] of steps) {\n  let j;\n  try { j = $(node).first().json || {}; } catch (e) { j = { error: { message: 'did not run' } }; }\n  const s = j.stats || {};\n  const status = j.status || 'failed';\n  let detail = '';\n  if (status === 'failed' || !j.status) {\n    const err = j.error && (j.error.message || j.error);\n    detail = String(err || j.error || 'request failed').slice(0, 140);\n  } else if (['Poll ATS', 'Job Bank', 'JobSpy'].includes(label)) {\n    detail = '+' + (s.inserted || 0) + ' new, ' + (s.updated || 0) + ' seen again';\n  } else if (label === 'Dedup') {\n    detail = (s.duplicates_marked || 0) + ' dupes (' + (s.duplicates_pct || 0) + '%), ' + (s.manual_apply_flagged || 0) + ' manual-apply';\n  } else if (label === 'Profile') {\n    detail = s.skipped ? 'unchanged' : 'rebuilt from new CV';\n  } else if (label === 'Embed') {\n    detail = (s.embedded || 0) + ' embedded';\n  } else if (label === 'Score') {\n    detail = (s.scored || 0) + ' scored, ' + (s.auto_approved || 0) + ' auto-approved';\n  } else if (label === 'Tailor') {\n    detail = s.skipped ? 'skipped (another run active)' : (s.generated || 0) + '/' + (s.attempted || 0) + ' kits';\n  }\n  if (status === 'failed' || !j.status) failed++;\n  else if (status !== 'success') warned++;\n  const icon = (status === 'success') ? '✅' : (status === 'partial' ? '⚠️' : '❌');\n  lines.push(icon + ' ' + label + ': ' + detail);\n}\nconst head = failed ? ('JobPilot nightly: ' + failed + ' step(s) FAILED')\n  : warned ? ('JobPilot nightly: done, ' + warned + ' partial')\n  : 'JobPilot nightly: all steps green';\nreturn [{ json: { text: [head].concat(lines).join('\\n'), failed: failed } }];"
+      },
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2200, 0]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.HC_PING_URL + ($('Build digest').first().json.failed > 0 ? '/fail' : '') }}",
         "options": { "timeout": 15000 }
       },
-      "name": "HC success",
+      "name": "HC result",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2000, 0],
+      "position": [2400, 0],
       "onError": "continueRegularOutput"
     },
     {
@@ -127,13 +149,13 @@
         "url": "={{ $env.WORKER_URL }}/notify/send",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: 'JobPilot crawl done ✅\\nDuplicates marked: ' + $('Dedup').item.json.stats.duplicates_marked + ' (' + $('Dedup').item.json.stats.duplicates_pct + '%)\\nManual-apply flagged: ' + $('Dedup').item.json.stats.manual_apply_flagged + '\\nScanned: ' + $('Dedup').item.json.stats.attempted }) }}",
+        "jsonBody": "={{ JSON.stringify({ text: $('Build digest').first().json.text }) }}",
         "options": { "timeout": 30000 }
       },
       "name": "Telegram digest",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 160],
+      "position": [2600, 0],
       "onError": "continueRegularOutput"
     }
   ],
@@ -144,11 +166,13 @@
     "Job Bank RSS": { "main": [[{ "node": "Breathe", "type": "main", "index": 0 }]] },
     "Breathe": { "main": [[{ "node": "JobSpy (non-fatal)", "type": "main", "index": 0 }]] },
     "JobSpy (non-fatal)": { "main": [[{ "node": "Dedup", "type": "main", "index": 0 }]] },
-    "Dedup": { "main": [[{ "node": "Embed jobs", "type": "main", "index": 0 }]] },
+    "Dedup": { "main": [[{ "node": "Refresh profile (non-fatal)", "type": "main", "index": 0 }]] },
+    "Refresh profile (non-fatal)": { "main": [[{ "node": "Embed jobs", "type": "main", "index": 0 }]] },
     "Embed jobs": { "main": [[{ "node": "Score jobs (non-fatal)", "type": "main", "index": 0 }]] },
     "Score jobs (non-fatal)": { "main": [[{ "node": "Tailor approved (non-fatal)", "type": "main", "index": 0 }]] },
-    "Tailor approved (non-fatal)": { "main": [[{ "node": "HC success", "type": "main", "index": 0 }]] },
-    "HC success": { "main": [[{ "node": "Telegram digest", "type": "main", "index": 0 }]] }
+    "Tailor approved (non-fatal)": { "main": [[{ "node": "Build digest", "type": "main", "index": 0 }]] },
+    "Build digest": { "main": [[{ "node": "HC result", "type": "main", "index": 0 }]] },
+    "HC result": { "main": [[{ "node": "Telegram digest", "type": "main", "index": 0 }]] }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": { "executionOrder": "v1", "errorWorkflow": "JobPilotErrors01" }
 }

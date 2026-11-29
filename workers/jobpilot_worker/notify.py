@@ -21,3 +21,5 @@ def send_telegram(text: str) -> dict:
     except httpx.HTTPError as exc:
         detail = exc.response.text[:300] if isinstance(exc, httpx.HTTPStatusError) else str(exc)
         return {"ok": False, "error": f"telegram send failed: {detail}"}
+    except ValueError as exc:  # non-JSON body (e.g. a proxy error page)
+        return {"ok": False, "error": f"telegram send failed: unreadable response ({exc})"}

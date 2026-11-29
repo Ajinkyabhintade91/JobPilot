@@ -72,7 +72,9 @@ services:
 
   n8n:
     container_name: jobpilot-n8n
-    image: n8nio/n8n:latest
+    # pinned: an unannounced 2.x behaviour change ($env access denied) already
+    # cost a nightly run; upgrade deliberately and re-run scripts/n8n-import.ps1
+    image: n8nio/n8n:2.28.6
     restart: unless-stopped
     ports:
       - "127.0.0.1:5678:5678"
@@ -113,6 +115,9 @@ services:
       SUPABASE_URL: http://kong:8000
       SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       USER_AGENT: ${USER_AGENT:-JobPilot/0.1 (personal job search)}
+      # dashboard origin(s) allowed to call this API directly; override in
+      # prod (see docs/DEPLOY_HOSTINGER.md) to the real dashboard domain
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
 
 volumes:
   ollama-data:

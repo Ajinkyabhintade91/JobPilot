@@ -5,6 +5,8 @@ import {
 import { useMediaQuery } from '@mantine/hooks'
 import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
 import dayjs from 'dayjs'
+import { useJobDescription } from '../hooks/useJobs'
+import { useLiveSelection } from '../hooks/useLiveSelection'
 import { companyName, type Job } from '../lib/types'
 import { PILL } from '../lib/styles'
 import { ApplicationKit } from './ApplicationKit'
@@ -17,14 +19,14 @@ const MOBILE_BATCH = 30
 const FETCH_LIMIT = 500 // keep in sync with useJobs .limit()
 
 function ResultsSummary({ jobs }: { jobs: Job[] }) {
-  const strong = jobs.filter((j) => (j.match_score ?? 0) >= 70).length
+  const strong = jobs.filter((j) => !j.closed_at && (j.match_score ?? 0) >= 70).length
   return (
     <Text size="sm" c="dimmed" aria-live="polite">
       {jobs.length >= FETCH_LIMIT ? `first ${FETCH_LIMIT} jobs` : `${jobs.length} job${jobs.length === 1 ? '' : 's'}`}
       {strong > 0 && (
         <>
           {' · '}
-          <Text span size="sm" style={{ color: '#4cc764' }}>
+          <Text span size="sm" style={{ color: 'var(--jp-success-ink)' }}>
             {strong} strong match{strong === 1 ? '' : 'es'}
           </Text>
         </>
@@ -39,6 +41,19 @@ function EmptyState() {
       <Text fw={500}>No jobs match</Text>
       <Text size="sm" c="dimmed">Try clearing a filter or broadening your search.</Text>
     </Stack>
+  )
+}
+
+function JobDescription({ jobId }: { jobId: string }) {
+  const { data, isLoading, error } = useJobDescription(jobId)
+  if (isLoading) return <Skeleton height={120} radius={8} aria-label="Loading description" />
+  if (error) return <Text size="sm" c="red" role="alert">Couldn't load the description: {error.message}</Text>
+  return (
+    <ScrollArea.Autosize mah="50vh">
+      <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+        {data || 'No description captured.'}
+      </Text>
+    </ScrollArea.Autosize>
   )
 }
 
@@ -67,16 +82,12 @@ export function JobDrawer({ job, onClose }: { job: Job | null; onClose: () => vo
             <TagEditor job={job} width="100%" />
           </Group>
           {job.url && (
-            <Anchor href={job.url} target="_blank" size="sm">
+            <Anchor href={job.url} target="_blank" rel="noopener noreferrer" size="sm">
               Open posting ↗
             </Anchor>
           )}
           <ApplicationKit job={job} />
-          <ScrollArea.Autosize mah="50vh">
-            <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-              {job.description || 'No description captured.'}
-            </Text>
-          </ScrollArea.Autosize>
+          <JobDescription jobId={job.id} />
         </Stack>
       )}
     </Drawer>
@@ -166,7 +177,7 @@ function MobileJobList({ jobs, loading, onSelect }: {
 
 export function JobList({ jobs, loading }: { jobs: Job[]; loading: boolean }) {
   const isMobile = useMediaQuery('(max-width: 48em)')
-  const [selected, setSelected] = useState<Job | null>(null)
+  const [selected, setSelected] = useLiveSelection(jobs)
   const [page, setPage] = useState(1)
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<Job>>({
     columnAccessor: 'match_score',

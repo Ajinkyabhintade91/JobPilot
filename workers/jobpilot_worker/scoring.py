@@ -97,10 +97,11 @@ def score_jobs() -> dict:
         with pool().connection() as conn:
             if conn.execute("SELECT 1 FROM profile WHERE is_active LIMIT 1").fetchone() is None:
                 raise RuntimeError("no active profile - run extract-profile first")
-            queries_row = conn.execute(
-                "SELECT search_queries FROM user_profile_settings LIMIT 1"
+            settings_row = conn.execute(
+                "SELECT search_queries, auto_approve_threshold FROM user_profile_settings LIMIT 1"
             ).fetchone()
-            queries = (queries_row and queries_row[0]) or []
+            queries = (settings_row and settings_row[0]) or []
+            threshold = settings_row[1] if settings_row else None
             rows = conn.execute(
                 """
                 SELECT j.id, coalesce(j.title,''), j.posted_at, j.first_seen_at,
@@ -135,5 +136,18 @@ def score_jobs() -> dict:
                     """,
                     (score, breakdown, job_id),
                 )
-        run.stats.update(attempted=len(scored), scored=len(scored))
+            auto_approved = 0
+            if threshold is not None:
+                # Preferences > auto-approve: strong matches go straight to
+                # tailoring. Only 'scored' jobs move — never one the user has
+                # already triaged — and submission still needs a human click.
+                auto_approved = conn.execute(
+                    """
+                    UPDATE jobs SET status = 'approved'
+                     WHERE status = 'scored' AND match_score >= %s
+                       AND closed_at IS NULL AND duplicate_of IS NULL
+                    """,
+                    (threshold,),
+                ).rowcount
+        run.stats.update(attempted=len(scored), scored=len(scored), auto_approved=auto_approved)
     return run.result  # type: ignore[attr-defined]

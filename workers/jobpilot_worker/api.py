@@ -12,11 +12,12 @@ from .config import settings
 
 app = FastAPI(title="jobpilot-worker")
 
-# the dashboard's "Generate now" button calls this API directly — that only
-# works in a browser running on this machine (the API stays loopback-bound)
+# the dashboard's "Generate now" button calls this API directly.
+# CORS_ORIGINS in .env controls which dashboard origin(s) may call it —
+# dev default covers the local Vite server; set it to the real domain in prod.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings().cors_origin_list,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )

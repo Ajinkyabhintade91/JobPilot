@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     user_agent: str = "JobPilot/0.1 (personal job search)"
     request_timeout_s: float = 20.0
     inter_company_delay_s: float = 0.75
+    # comma-separated dashboard origin(s) allowed to call this API directly.
+    # dev default covers the local Vite server; a VPS deploy must set this to
+    # the real dashboard origin(s), e.g. "https://app.example.com"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 @lru_cache

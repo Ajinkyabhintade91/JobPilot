@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:alt": "vite --mode altports",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"

@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Group, List, ScrollArea, Skeleton, Stack, Text } 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   downloadMarkdown, generateKitsNow, useApplication, useDiscardKit, useSetSubmissionState,
+  WorkerUnreachableError,
 } from '../hooks/useApplications'
 import { useUpdateJob } from '../hooks/useJobs'
 import type { ApplicationKit as Kit, Job } from '../lib/types'
@@ -45,8 +46,10 @@ function GenerateNow() {
           Generate now
         </Button>
         {generate.isSuccess && (
-          <Text size="sm" role="status" style={{ color: '#4cc764' }}>
-            Generated {generate.data.generated} of {generate.data.attempted} kit{generate.data.attempted === 1 ? '' : 's'}
+          <Text size="sm" role="status" style={{ color: 'var(--jp-success-ink)' }}>
+            {generate.data.skipped
+              ? 'Another generation run is already in progress — check back in a minute.'
+              : `Generated ${generate.data.generated} of ${generate.data.attempted} kit${generate.data.attempted === 1 ? '' : 's'}`}
           </Text>
         )}
       </Group>
@@ -54,9 +57,15 @@ function GenerateNow() {
         <Text size="xs" c="dimmed">Writing a tailored CV and cover letter — takes 30–90 seconds…</Text>
       )}
       {generate.isError && (
-        <Text size="xs" c="dimmed" role="status">
-          Couldn't reach the worker from this device — it runs automatically tonight instead.
-        </Text>
+        generate.error instanceof WorkerUnreachableError ? (
+          <Text size="xs" c="dimmed" role="status">
+            Couldn't reach the worker from this device — it runs automatically tonight instead.
+          </Text>
+        ) : (
+          <Text size="xs" c="red" role="alert">
+            Generation failed: {generate.error.message}
+          </Text>
+        )
       )}
     </Stack>
   )
@@ -123,14 +132,19 @@ function KitReview({ kit, jobTitle }: { kit: Kit; jobTitle: string }) {
             Discard kit
           </Button>
         ) : (
-          <Button
-            size="xs"
-            color="red"
-            loading={discard.isPending}
-            onClick={() => discard.mutate(kit, { onSettled: () => setConfirmDiscard(false) })}
-          >
-            Really discard? A new kit generates on the next run
-          </Button>
+          <>
+            <Button
+              size="xs"
+              color="red"
+              loading={discard.isPending}
+              onClick={() => discard.mutate(kit, { onSettled: () => setConfirmDiscard(false) })}
+            >
+              Really discard? A new kit generates on the next run
+            </Button>
+            <Button size="xs" variant="subtle" color="gray" onClick={() => setConfirmDiscard(false)}>
+              Keep it
+            </Button>
+          </>
         )}
       </Group>
       {(setState.isError || discard.isError) && (

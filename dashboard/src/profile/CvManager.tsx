@@ -65,7 +65,7 @@ function CvRow({ doc }: { doc: CvDocument }) {
           <Text size="xs" c="dimmed">Uploaded {dayjs(doc.created_at).format('MMM D, YYYY h:mm A')}</Text>
         </div>
         {doc.is_active && (
-          <Badge size="sm" variant="transparent" style={{ background: 'rgba(39, 166, 68, 0.15)', color: '#4cc764' }}>
+          <Badge size="sm" variant="transparent" style={{ background: 'var(--jp-success-bg)', color: 'var(--jp-success-ink)' }}>
             Active
           </Badge>
         )}
@@ -131,8 +131,8 @@ export function CvManager() {
       {rejectMessage && <Alert color="red" role="alert">{rejectMessage}</Alert>}
       {uploaded && (
         <Alert color="green" role="status" withCloseButton onClose={() => setUploaded(false)}>
-          CV uploaded and set as your active master CV. Tonight's run rebuilds your profile and
-          rescores every job automatically. To rescore now, run:
+          CV uploaded and set as your active master CV. Tonight's 01:00 run rebuilds your profile
+          from it and rescores every job. To do it now on the machine running JobPilot:
           curl -X POST localhost:8080/tasks/extract-profile, then …/tasks/score-jobs.
         </Alert>
       )}
