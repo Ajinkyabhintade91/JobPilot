@@ -69,6 +69,11 @@ Three independent pipelines feed the `jobs` table every night at 01:00:
    Configured on the dashboard's Profile page; needs `APIFY_TOKEN`. On a VPS
    this replaces JobSpy, whose direct scraping is blocked from datacenter IPs
    (`JOBSPY_ENABLED=false`).
+5. **Email (optional)** — one Gmail label, read-only over IMAP with an app
+   password, every 2 hours: LinkedIn/Indeed job-alert emails become jobs, and
+   replies to applications (interview, assessment, offer, rejection) become
+   suggested status changes you confirm on the **Updates** page. Classified on
+   your own server. Setup: `docs/SETUP_GUIDE.md` Part 17A.
 
 **Scoring (Phase 2):** upload a CV (dashboard → *Upload CV*, or
 `cli extract-profile <path>`), and every open job gets a `match_score` 0–100:
@@ -193,7 +198,7 @@ workers/              Python worker — FastAPI task surface + Typer CLI
     dedup/            URL canonicalization + fuzzy cross-source resolution
     registry/         ATS slug probing + company CSV loader
     tests/            parsers, normalization, dedup fixtures, tasks, Apify, regressions
-dashboard/            Vite + React + Mantine (mobile cards / desktop table)
+dashboard/            Vite + React + Mantine PWA: Today, Jobs, Pipeline, Insights, Updates, Profile; light / dark / night
 n8n/workflows/        nightly_crawl + error_handler (exported JSON, versioned)
 litellm/config.yaml   model tiers: cheap / embeddings / strong
 seeds/                company registry CSVs (candidates + probe-verified)

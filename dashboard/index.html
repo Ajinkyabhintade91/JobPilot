@@ -1,10 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-jp-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>JobPilot</title>
+    <meta name="description" content="Your overnight job pipeline." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f5f6f8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="JobPilot" />
+    <script>
+      // apply the saved appearance before first paint (no white flash in Night)
+      ;(function () {
+        var mode = 'auto'
+        try { mode = localStorage.getItem('jp-appearance') || 'auto' } catch (e) {}
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        var theme = mode === 'auto' ? (dark ? 'dark' : 'light') : mode
+        if (theme !== 'light' && theme !== 'dark' && theme !== 'night') theme = 'light'
+        document.documentElement.setAttribute('data-jp-theme', theme)
+        var colors = { light: '#f5f6f8', dark: '#0d0f12', night: '#000000' }
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', colors[theme])
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

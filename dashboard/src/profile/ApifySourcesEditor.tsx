@@ -101,7 +101,7 @@ export function ApifySourcesEditor({ sources, onChange }: {
           </Group>
           <JsonInput
             label="Actor input"
-            description="Use {keywords} and {location}; they are filled from each search query."
+            description="Use {keywords}, {location} or {city} (the part before the first comma); they are filled from each search query."
             value={s.inputText}
             onChange={(v) => update(i, { inputText: v })}
             validationError="Not valid JSON"

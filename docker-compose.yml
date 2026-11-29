@@ -122,6 +122,10 @@ services:
       APIFY_TOKEN: ${APIFY_TOKEN:-}
       APIFY_MAX_RUNS: ${APIFY_MAX_RUNS:-12}
       JOBSPY_ENABLED: ${JOBSPY_ENABLED:-true}
+      # email intake: one Gmail label over IMAP (docs/SETUP_GUIDE.md Part 17A)
+      IMAP_USER: ${IMAP_USER:-}
+      IMAP_PASSWORD: ${IMAP_PASSWORD:-}
+      IMAP_LABEL: ${IMAP_LABEL:-JobPilot}
 
 volumes:
   ollama-data:

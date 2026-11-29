@@ -1,23 +1,145 @@
-/* DESIGN.md tokens — Linear dark system */
-:root {
-  --jp-canvas: #010102;
-  --jp-surface-1: #0f1011;
-  --jp-surface-2: #141516;
-  --jp-surface-3: #191a1c;
-  --jp-surface-4: #1f2023;
-  --jp-hairline: #23252a;
-  --jp-hairline-strong: #34363c;
-  --jp-ink: #f7f8f8;
-  --jp-ink-muted: #d0d6e0;
-  --jp-ink-subtle: #8a8f98;
-  --jp-ink-tertiary: #62666d;
-  --jp-primary: #5e6ad2;
-  --jp-primary-hover: #828fff;
-  --jp-primary-focus: #5e69d1;
-  --jp-success: #27a644;
-  /* success green lifted for text on the dark canvas, and its pill tint */
-  --jp-success-ink: #4cc764;
-  --jp-success-bg: rgba(39, 166, 68, 0.15);
+/* JobPilot V2 tokens — one design, three palettes (see docs/PRD_ARCHITECTURE_REVIEW.md).
+   <html data-jp-theme="light|dark|night"> picks the palette; the inline script in
+   index.html sets it before first paint so there is no flash. Components only
+   ever use the --jp-* names below. All text pairs meet WCAG AA (4.5:1). */
+
+:root,
+html:root[data-jp-theme='light'] {
+  color-scheme: light;
+  --jp-canvas: #f5f6f8;
+  --jp-surface-1: #ffffff;
+  --jp-surface-2: #f0f2f5;
+  --jp-surface-3: #ffffff;
+  --jp-surface-4: #e9ecf0;
+  --jp-hairline: #e3e6eb;
+  --jp-hairline-strong: #cfd4db;
+  --jp-ink: #111827;
+  --jp-ink-muted: #4b5563;
+  --jp-ink-subtle: #646b77;
+  --jp-ink-tertiary: #7a808b;
+  --jp-primary: #0b6e66;
+  --jp-primary-hover: #095a53;
+  --jp-on-primary: #ffffff;
+  --jp-accent-soft: #e3f2ef;
+  --jp-accent-soft-hover: #d2ebe6;
+  --jp-accent-text: #0b5f58;
+  --jp-success: #15803d;
+  --jp-success-ink: #15803d;
+  --jp-success-bg: #e6f4ea;
+  --jp-warn: #8a5a00;
+  --jp-warn-bg: #fbf0dc;
+  --jp-bad: #b42318;
+  --jp-bad-bg: #fdecea;
+  --jp-focus: rgba(11, 110, 102, 0.45);
+  --jp-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+html:root[data-jp-theme='dark'] {
+  color-scheme: dark;
+  --jp-canvas: #0d0f12;
+  --jp-surface-1: #15181c;
+  --jp-surface-2: #1c2026;
+  --jp-surface-3: #20252c;
+  --jp-surface-4: #262c34;
+  --jp-hairline: #272c33;
+  --jp-hairline-strong: #353b44;
+  --jp-ink: #eef1f4;
+  --jp-ink-muted: #b8bfc8;
+  --jp-ink-subtle: #8d96a1;
+  --jp-ink-tertiary: #717a85;
+  --jp-primary: #2fb5a4;
+  --jp-primary-hover: #48c6b5;
+  --jp-on-primary: #04201c;
+  --jp-accent-soft: rgba(47, 181, 164, 0.14);
+  --jp-accent-soft-hover: rgba(47, 181, 164, 0.22);
+  --jp-accent-text: #5fd3c3;
+  --jp-success: #56c96d;
+  --jp-success-ink: #56c96d;
+  --jp-success-bg: rgba(86, 201, 109, 0.14);
+  --jp-warn: #e7b65a;
+  --jp-warn-bg: rgba(231, 182, 90, 0.14);
+  --jp-bad: #f2877c;
+  --jp-bad-bg: rgba(242, 135, 124, 0.14);
+  --jp-focus: rgba(47, 181, 164, 0.5);
+  --jp-shadow: none;
+}
+
+/* Night: true black for OLED phones, warm amber accent, no bright blues */
+html:root[data-jp-theme='night'] {
+  color-scheme: dark;
+  --jp-canvas: #000000;
+  --jp-surface-1: #0c0b09;
+  --jp-surface-2: #14130f;
+  --jp-surface-3: #181611;
+  --jp-surface-4: #1e1b15;
+  --jp-hairline: #221f19;
+  --jp-hairline-strong: #2e2a22;
+  --jp-ink: #e8e0cc;
+  --jp-ink-muted: #b9b09a;
+  --jp-ink-subtle: #8f8774;
+  --jp-ink-tertiary: #746d5d;
+  --jp-primary: #d6a25a;
+  --jp-primary-hover: #e2b06c;
+  --jp-on-primary: #1a1205;
+  --jp-accent-soft: rgba(214, 162, 90, 0.14);
+  --jp-accent-soft-hover: rgba(214, 162, 90, 0.22);
+  --jp-accent-text: #e2b673;
+  --jp-success: #a7c47f;
+  --jp-success-ink: #a7c47f;
+  --jp-success-bg: rgba(167, 196, 127, 0.12);
+  --jp-warn: #e2b673;
+  --jp-warn-bg: rgba(214, 162, 90, 0.12);
+  --jp-bad: #e08f72;
+  --jp-bad-bg: rgba(224, 143, 114, 0.12);
+  --jp-focus: rgba(214, 162, 90, 0.5);
+  --jp-shadow: none;
+}
+
+/* Bridge Mantine onto the tokens. `html:root[...]` outranks Mantine's own
+   `:root[data-mantine-color-scheme]` block, so this wins in every scheme. */
+html:root[data-jp-theme] {
+  --mantine-color-body: var(--jp-canvas);
+  --mantine-color-text: var(--jp-ink);
+  --mantine-color-bright: var(--jp-ink);
+  --mantine-color-dimmed: var(--jp-ink-subtle);
+  --mantine-color-placeholder: var(--jp-ink-tertiary);
+  --mantine-color-anchor: var(--jp-accent-text);
+  --mantine-color-default: var(--jp-surface-1);
+  --mantine-color-default-hover: var(--jp-surface-2);
+  --mantine-color-default-border: var(--jp-hairline-strong);
+  --mantine-color-default-color: var(--jp-ink);
+  --mantine-color-error: var(--jp-bad);
+  --mantine-primary-color-filled: var(--jp-primary);
+  --mantine-primary-color-filled-hover: var(--jp-primary-hover);
+  --mantine-primary-color-light: var(--jp-accent-soft);
+  --mantine-primary-color-light-hover: var(--jp-accent-soft-hover);
+  --mantine-primary-color-light-color: var(--jp-accent-text);
+  --mantine-primary-color-contrast: var(--jp-on-primary);
+  /* components given an explicit variant resolve the named palette ("jp")
+     instead of the primary-colour variables — bridge those too */
+  --mantine-color-jp-filled: var(--jp-primary);
+  --mantine-color-jp-filled-hover: var(--jp-primary-hover);
+  --mantine-color-jp-light: var(--jp-accent-soft);
+  --mantine-color-jp-light-hover: var(--jp-accent-soft-hover);
+  --mantine-color-jp-light-color: var(--jp-accent-text);
+  --mantine-color-jp-outline: var(--jp-primary);
+  --mantine-color-jp-outline-hover: var(--jp-accent-soft);
+  --mantine-color-jp-text: var(--jp-accent-text);
+}
+/* Mantine's dark scheme reads its dark-0..9 ramp directly in places
+   (menus, hovers, disabled states) — map it onto the active palette */
+html:root[data-jp-theme='dark'],
+html:root[data-jp-theme='night'] {
+  --mantine-color-dark-0: var(--jp-ink);
+  --mantine-color-dark-1: var(--jp-ink-muted);
+  --mantine-color-dark-2: var(--jp-ink-subtle);
+  --mantine-color-dark-3: var(--jp-ink-tertiary);
+  --mantine-color-dark-4: var(--jp-hairline-strong);
+  --mantine-color-dark-5: var(--jp-surface-3);
+  --mantine-color-dark-6: var(--jp-surface-1);
+  --mantine-color-dark-7: var(--jp-canvas);
+  --mantine-color-dark-8: var(--jp-surface-2);
+  --mantine-color-dark-9: var(--jp-canvas);
 }
 
 body {
@@ -25,58 +147,247 @@ body {
   color: var(--jp-ink);
   letter-spacing: -0.05px;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
 }
 
-/* Negative display tracking scales with size (DESIGN.md typography) */
-h1 { letter-spacing: -1px; }
-h2 { letter-spacing: -0.6px; }
-h3 { letter-spacing: -0.6px; }
-h4 { letter-spacing: -0.4px; }
+h1 { letter-spacing: -0.8px; }
+h2 { letter-spacing: -0.5px; }
+h3 { letter-spacing: -0.4px; }
+h4 { letter-spacing: -0.3px; }
 
-/* Focus ring: 2px primary-focus at 50% opacity (elevation level 4) */
+/* numbers line up in tables, KPIs and score chips */
+.jp-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* focus: 2px accent ring at half strength */
 .mantine-Input-input:focus,
 .mantine-Input-input:focus-within {
-  outline: 2px solid rgba(94, 105, 209, 0.5);
+  outline: 2px solid var(--jp-focus);
   outline-offset: 1px;
   border-color: var(--jp-hairline-strong);
 }
 button:focus-visible,
-a:focus-visible {
-  outline: 2px solid rgba(94, 105, 209, 0.5);
+a:focus-visible,
+[role='tab']:focus-visible,
+.jp-focusable:focus-visible {
+  outline: 2px solid var(--jp-focus);
   outline-offset: 2px;
 }
 
-/* Primary CTA states: hover lightens (#828fff), pressed shifts to focus tint */
-.mantine-Button-root[data-variant='filled']:hover {
-  background-color: var(--jp-primary-hover);
-}
-.mantine-Button-root[data-variant='filled']:active {
-  background-color: var(--jp-primary-focus);
-}
-
-/* Lifted product panel: surface-1 + hairline + 16px + top edge highlight.
-   Depth comes from the surface ladder — no drop shadows anywhere. */
+/* lifted panel: surface + hairline; depth from the surface ladder */
 .jp-panel {
   background: var(--jp-surface-1);
   border: 1px solid var(--jp-hairline);
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: var(--jp-shadow);
   overflow: hidden;
 }
-
-/* content panels get the 16px inset; the bare class stays flush for tables */
 .jp-panel--pad {
   padding: 16px;
 }
 
-/* Dropdown menus sit on surface-3 (elevation level 3) */
 .mantine-Popover-dropdown,
-.mantine-Combobox-dropdown {
+.mantine-Combobox-dropdown,
+.mantine-Menu-dropdown {
   background: var(--jp-surface-3);
   border-color: var(--jp-hairline);
 }
 
-/* Table rows: hover = one surface step up, hairline row rules */
 .mantine-datatable tbody tr:hover {
   background: var(--jp-surface-2);
+}
+
+/* app shell */
+.jp-header {
+  background: color-mix(in srgb, var(--jp-canvas) 88%, transparent);
+  backdrop-filter: saturate(140%) blur(8px);
+  border-bottom: 1px solid var(--jp-hairline);
+}
+.jp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--jp-ink-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+.jp-nav-link:hover {
+  background: var(--jp-surface-2);
+  color: var(--jp-ink);
+}
+.jp-nav-link[aria-current='page'] {
+  background: var(--jp-accent-soft);
+  color: var(--jp-accent-text);
+}
+
+/* phone: bottom tabs, thumb-reachable, clear of the home indicator */
+.jp-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 200;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--jp-surface-1) 94%, transparent);
+  backdrop-filter: saturate(140%) blur(8px);
+  border-top: 1px solid var(--jp-hairline);
+}
+.jp-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  border: 0;
+  background: transparent;
+  color: var(--jp-ink-subtle);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.jp-tab[aria-current='page'] {
+  color: var(--jp-accent-text);
+}
+.jp-tab-dot {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 8px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--jp-primary);
+  color: var(--jp-on-primary);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.jp-has-tabbar {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+
+/* score ring: conic progress around the number */
+.jp-ring {
+  --size: 64px;
+  --pct: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--ring-color, var(--jp-primary)) calc(var(--pct) * 1%), var(--jp-surface-4) 0);
+  flex: none;
+}
+.jp-ring > span {
+  width: calc(var(--size) - 10px);
+  height: calc(var(--size) - 10px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--jp-surface-1);
+  font-weight: 700;
+  font-size: calc(var(--size) * 0.3);
+  font-variant-numeric: tabular-nums;
+  color: var(--jp-ink);
+}
+
+/* thin labelled bars (score factors, pipeline) */
+.jp-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--jp-surface-4);
+  overflow: hidden;
+}
+.jp-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--jp-primary);
+}
+
+/* queue rows on Today */
+.jp-queue-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-queue-item:hover {
+  background: var(--jp-surface-2);
+}
+.jp-queue-item[aria-current='true'] {
+  background: var(--jp-accent-soft);
+  border-color: color-mix(in srgb, var(--jp-primary) 35%, transparent);
+}
+
+.jp-kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--jp-hairline-strong);
+  background: var(--jp-surface-2);
+  color: var(--jp-ink-subtle);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* appearance tiles on Profile */
+.jp-theme-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--jp-hairline);
+  background: var(--jp-surface-1);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-theme-tile[aria-checked='true'] {
+  border-color: var(--jp-primary);
+  box-shadow: 0 0 0 1px var(--jp-primary);
+}
+.jp-theme-swatch {
+  height: 54px;
+  border-radius: 8px;
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px;
+}
+.jp-theme-swatch > i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
 }

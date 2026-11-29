@@ -1,0 +1,44 @@
+{
+  "id": "JobPilotEmail001",
+  "name": "email_check",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8-22/2 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Every 2 h, 08-22",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.WORKER_URL }}/tasks/email",
+        "options": {
+          "timeout": 900000
+        }
+      },
+      "name": "Read email label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0]
+    }
+  ],
+  "connections": {
+    "Every 2 h, 08-22": {
+      "main": [[{ "node": "Read email label", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "JobPilotErrors01"
+  }
+}
